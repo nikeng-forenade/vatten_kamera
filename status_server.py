@@ -8,6 +8,7 @@ och en enda HTML-fil.
                           installningar (samma .env som kommandoraden laser)
     /api/latest           senaste lasningen som JSON
     /api/history          alla lasningar (underlaget for grafen)
+    /api/spolningar       alla bokforda spolningar, och hur manga det ar
     /api/camera           kamerans installningar (las/lage)
     /api/health           lever tjansten, och nar kor nasta lasning
     /api/config           installningarna (hemliga varden lamnas aldrig ut)
@@ -181,9 +182,30 @@ def read_history(hours: float = 24.0, limit: int = 2000) -> dict[str, Any]:
                 # Flodet just nu, sa att grafen kan rita det som en egen linje.
                 "flode": entry.get("flow_numeric"),
                 "flode_text": entry.get("flow"),
+                # Pagick en spolning under den har lasningen? Da visas den som
+                # ett eget marke i grafen.
+                "spolning": bool(entry.get("spolning")),
             }
         )
     return {"ok": True, "antal": len(punkter), "punkter": punkter}
+
+
+def read_spolningar(*, limit: int = 200, path: Path | None = None) -> dict[str, Any]:
+    """Spolningarna som bokforts - underlaget for listan i granssnittet.
+
+    `limit` styr bara hur manga rader som skickas med; antalet ar alla, sa att
+    summan inte kan bli "50 spolningar" nar listan ar avkortad.
+    """
+    import spolningar
+
+    rader = spolningar.read(path=path)
+    nyast_forst = list(reversed(rader[-max(1, limit) :]))
+    return {
+        "ok": True,
+        "antal": len(rader),
+        **spolningar.sammanfatta(rader=rader),
+        "punkter": nyast_forst,
+    }
 
 
 def frame_url(path: str | None) -> str | None:
@@ -911,6 +933,16 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
             if path.startswith("/api/frames/"):
                 self._send_frame(unquote(path[len("/api/frames/") :]))
                 return
+            if path == "/api/spolningar":
+                antal = re.search(r"limit=(\d+)", parsed.query)
+                try:
+                    self._send_json(
+                        read_spolningar(limit=int(antal.group(1)) if antal else 200)
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    log.exception("spolningslistan kraschade")
+                    self._send_json({"ok": False, "text": f"kunde inte lasa spolningarna: {exc}"})
+                return
             if path in {"/api/test/camera", "/api/test/ha", "/api/test/mqtt"}:
                 self._send_json(self._test(path.rsplit("/", 1)[-1]))
                 return
@@ -1099,6 +1131,14 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
                 "lackage_text": lackage.get("text", ""),
                 "lackage_troskel": cfg.run.flow_warn,
                 "lackage_minuter": cfg.run.flow_warn_minutes,
+                # Pagar en spolning? Da visar displayen sin spolningssida i
+                # stallet for vardet, och vardet i latest.json ar det senaste
+                # som gick att lasa.
+                "spolning": bool(latest.get("spolning")),
+                "spolning_text": latest.get("spolning_text") or "",
+                "spolningar_totalt": latest.get("spolningar_totalt") or 0,
+                "spolningar_idag": latest.get("spolningar_idag") or 0,
+                "senaste_spolning": latest.get("senaste_spolning"),
                 "enhet": cfg.mqtt.unit,
                 "aldsta_lasning_s": age,
                 "adress": f"http://{socket.gethostname()}:{PORT}",
@@ -1176,6 +1216,8 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
 def _latest_with_url() -> dict[str, Any]:
     latest = read_latest()
     latest["bild_url"] = frame_url(latest.get("bild"))
+    # Bilden av displayen under en spolning, sa att spolningen gar att se.
+    latest["spolning_bild_url"] = frame_url(latest.get("spolning_bild"))
     return latest
 
 

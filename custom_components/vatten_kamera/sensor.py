@@ -28,6 +28,7 @@ async def async_setup_entry(
         [
             NivaSensor(coordinator, entry),
             FlodeSensor(coordinator, entry),
+            SpolningarSensor(coordinator, entry),
             SenastLastSensor(coordinator, entry),
             StatusSensor(coordinator, entry),
         ]
@@ -128,6 +129,46 @@ class FlodeSensor(VattenKameraEntity, SensorEntity):
             extra["lackage_text"] = health.get("lackage_text")
             extra["troskel"] = health.get("lackage_troskel")
             extra["minuter"] = health.get("lackage_minuter")
+        extra.update(self.readings_extra)
+        return extra
+
+
+class SpolningarSensor(VattenKameraEntity, SensorEntity):
+    """Hur manga spolningar som bokforts.
+
+    Vardet pa displayen ar liter kvar innan spolning. Det sjunker nar vatten tas
+    ut och hoppar upp igen nar pumpen har spolat - uppgangen ar en spolning.
+    Tjansten bokfor dem i spolningar.jsonl, och det ar den summan som star har.
+    """
+
+    _attr_translation_key = "spolningar"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_icon = "mdi:water-sync"
+
+    def __init__(self, coordinator: VattenKameraCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_spolningar"
+
+    @property
+    def native_value(self) -> int:
+        reading = self.coordinator.reading
+        if reading is None:
+            return 0
+        return reading.spolningar_totalt
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        reading = self.coordinator.reading
+        extra: dict[str, Any] = {}
+        if reading is not None:
+            extra["idag"] = reading.spolningar_idag
+            extra["senaste"] = (
+                reading.senaste_spolning.isoformat(timespec="seconds")
+                if reading.senaste_spolning
+                else None
+            )
+            extra["pagar"] = reading.spolning
+            extra["text"] = reading.spolning_text
         extra.update(self.readings_extra)
         return extra
 

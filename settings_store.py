@@ -211,6 +211,37 @@ FIELDS: tuple[Field, ...] = (
         default="20",
         help="Hur lange korningen letar efter flodessidan innan den stannar. 0 = las inte flodet.",
     ),
+    # --- Spolningarna ----------------------------------------------------
+    # Vardet raknar ner mot noll och hoppar upp igen nar pumpen spolar. Hoppet
+    # ar kvittot pa en spolning - och displayens egen spolningssida, med ett
+    # streck i mitten, visar en som pagar just nu.
+    _field(
+        "FLUSH_MIN_RISE",
+        "Sa stort maste vardehoppet vara",
+        "Spolningen",
+        kind="float",
+        minimum=0.01,
+        maximum=2,
+        default="0.20",
+        help=(
+            "Vardet ar liter kvar innan spolning. Det sjunker nar vatten tas ut och "
+            "hoppar upp igen nar pumpen spolat - uppgangen ar en spolning. En "
+            "fellasning ger nagra hundradelar, en riktig spolning minst en halv enhet."
+        ),
+    ),
+    _field(
+        "FLUSH_DEDUP_HOURS",
+        "Samma spolning raknas en gang i (h)",
+        "Spolningen",
+        kind="float",
+        minimum=1,
+        maximum=48,
+        default="6",
+        help=(
+            "Displayens spolningssida syns under hela spolningen och vardehoppet "
+            "kommer efterat. Inom den har tiden ar det samma spolning."
+        ),
+    ),
     # --- Rostningen ------------------------------------------------------
     _field("MIN_AGREEMENT", "Minsta antal roster", "Rostningen", kind="int", minimum=1, maximum=100),
     _field("MIN_CONFIDENCE", "Minsta konfidens per siffra", "Rostningen", kind="float", minimum=0, maximum=1),

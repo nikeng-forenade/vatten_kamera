@@ -21,7 +21,11 @@ async def async_setup_entry(
 ) -> None:
     coordinator: VattenKameraCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [LasningOkSensor(coordinator, entry), LackageSensor(coordinator, entry)]
+        [
+            LasningOkSensor(coordinator, entry),
+            LackageSensor(coordinator, entry),
+            SpolningSensor(coordinator, entry),
+        ]
     )
 
 
@@ -100,3 +104,38 @@ class LackageSensor(VattenKameraEntity, BinarySensorEntity):
             extra["flode"] = reading.flow_numeric
             extra["flode_enhet"] = reading.flow_unit
         return extra
+
+
+class SpolningSensor(VattenKameraEntity, BinarySensorEntity):
+    """Pa under tiden pumpen spolar.
+
+    Da visar displayen en annan sida i stallet for vardet (ett streck i den
+    andra positionen), och korningen far inget varde. Entiteten sager att det ar
+    meningen - inte att lasningen ar trasig.
+    """
+
+    _attr_translation_key = "spolning"
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_icon = "mdi:water-sync"
+
+    def __init__(self, coordinator: VattenKameraCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_spolning"
+
+    @property
+    def is_on(self) -> bool | None:
+        reading = self.coordinator.reading
+        if reading is None:
+            return None
+        return reading.spolning
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        reading = self.coordinator.reading
+        if reading is None:
+            return {}
+        return {
+            "text": reading.spolning_text,
+            "idag": reading.spolningar_idag,
+            "totalt": reading.spolningar_totalt,
+        }

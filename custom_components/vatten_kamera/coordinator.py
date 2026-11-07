@@ -73,6 +73,14 @@ class Reading:
     flow_numeric: float | None = None
     flow_unit: str = ""
     flow_note: str = ""
+    # Pagar en spolning? Da visar displayen sin spolningssida och vardet ar det
+    # senaste som gick att lasa.
+    spolning: bool = False
+    spolning_text: str = ""
+    # Hur manga spolningar som bokforts, och nar den senaste var.
+    spolningar_totalt: int = 0
+    spolningar_idag: int = 0
+    senaste_spolning: datetime | None = None
     # Gav den senaste korningen ett varde? None nar tjansten inte sager det.
     lasning_ok: bool | None = None
     # Den senaste korningen (aven en som missade vardet).
@@ -106,6 +114,11 @@ class Reading:
             flow_numeric=_as_float(payload.get("flow_numeric")),
             flow_unit=str(payload.get("flow_unit") or ""),
             flow_note=str(payload.get("flow_note") or ""),
+            spolning=bool(payload.get("spolning")),
+            spolning_text=str(payload.get("spolning_text") or ""),
+            spolningar_totalt=_as_int(payload.get("spolningar_totalt")),
+            spolningar_idag=_as_int(payload.get("spolningar_idag")),
+            senaste_spolning=as_datetime(payload.get("senaste_spolning")),
             lasning_ok=None if senaste_ok is None else bool(senaste_ok),
             forsok_read_at=as_datetime(forsok.get("read_at_iso") or forsok.get("read_at")),
             forsok_error=str(forsok.get("error") or ""),

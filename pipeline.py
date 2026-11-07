@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 import history
+import spolningar
 from camera import CameraError, HikvisionCamera
 from config import (
     CAPTURES_DIR,
@@ -103,6 +104,15 @@ class RunSummary:
     flow_note: str = ""
     # Satt nar rutnatet mottes om automatiskt under korningen (se AUTO_CALIBRATE).
     calibration_note: str = ""
+    # Pagick en spolning under korningen? Da visar displayen sin spolningssida
+    # i stallet for vardet, och korningen far inget varde - det ar meningen.
+    spolning: bool = False
+    spolning_text: str = ""
+    # Bilden av displayens spolningssida, sa att spolningen gar att se.
+    spolning_bild: str | None = None
+    # Sammanstallningen ur spolningar.jsonl: hur manga som bokforts, och nar
+    # den senaste var. Fylls i av `spolningar.registrera`.
+    spolningar: dict = field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, ensure_ascii=False)
@@ -161,6 +171,15 @@ class RunSummary:
             "flow_votes": self.flow_votes,
             "flow_unit": flow_unit,
             "flow_note": self.flow_note,
+            # Pagar en spolning? Da visar displayen sin spolningssida (ett
+            # streck i mitten) i stallet for vardet, och `error` sager det.
+            "spolning": self.spolning,
+            "spolning_text": self.spolning_text,
+            "spolning_bild": self.spolning_bild,
+            # Hur manga spolningar som bokforts, och nar den senaste var.
+            "spolningar_totalt": self.spolningar.get("spolningar_totalt", 0),
+            "spolningar_idag": self.spolningar.get("spolningar_idag", 0),
+            "senaste_spolning": self.spolningar.get("senaste_spolning"),
         }
 
 
@@ -828,6 +847,29 @@ class NightlyRunner:
             log.warning("kunde inte spara bevisbilden: %s", exc)
             return None
 
+    def _skriv_spolningsbild(
+        self, run_dir: Path | None, kandidater: list[tuple[Reading, bytes]]
+    ) -> str | None:
+        """Sparar bilden av displayens spolningssida - sa att spolningen gar att se.
+
+        Utan den star bevisbilden kvar fran det senaste vardet, och da ser det ut
+        som att displayen visar vardet fast den visar spolningens sida.
+        """
+        if run_dir is None:
+            return None
+        matchande = [(r, data) for r, data in kandidater if spolningar.ar_spolning(r)]
+        if not matchande:
+            return None
+        reading, payload = max(matchande, key=lambda par: par[0].weight)
+        try:
+            run_dir.mkdir(parents=True, exist_ok=True)
+            path = run_dir / f"spolning_{_safe_name(reading.value)}.jpg"
+            path.write_bytes(payload)
+            return str(path)
+        except OSError as exc:
+            log.warning("kunde inte spara spolningsbilden: %s", exc)
+            return None
+
     def _pick_evidence(self, saved: list[tuple[Reading, Path]], value: str | None) -> Path | None:
         """Valjer den bild som bast visar det varde vi kom fram till."""
         if not saved or value is None:
@@ -881,6 +923,8 @@ class NightlyRunner:
         error = ""
         page_note = ""
         published_to = ""
+        spolning = False
+        spolning_bild: str | None = None
         original_camera_xml = ""
         readings: list[Reading] = []
         details: list[dict] = []
@@ -934,11 +978,18 @@ class NightlyRunner:
             # 02:90 och vardesidans siffror tappar konfidens. Mata om rutnatet ur
             # korningens egna bilder och prova igen. Det sparas bara om det nya
             # rutnatet ger ett giltigt varde i samma bildserie.
+            #
+            # Under en spolning finns inget varde att kalibrera mot - da vore
+            # omprovningen bara en lang vantan utan svar.
+            spolningsbilder = sum(
+                max(1, reading.weight) for reading in readings if spolningar.ar_spolning(reading)
+            )
             if (
                 result.value is None
                 and cfg.auto_calibrate
                 and not avbruten
                 and gruppbilder
+                and spolningsbilder < SPOLNING_MIN_FRAMES
             ):
                 omkalibrerad = self._autokalibrera(gruppbilder)
                 if omkalibrerad is not None:
@@ -955,6 +1006,20 @@ class NightlyRunner:
                     )
 
             voted = {id(reading) for reading in target}
+            # Under en spolning visar displayen en annan sida i stallet for
+            # vardet: ett streck i den andra positionen. Den sidan gar inte att
+            # lasa som ett varde, och det ar poangen - da pagar spolningen.
+            # Bilderna raknas om har, sa att en omkalibrering i mellanlaget inte
+            # kan gomma spolningssidan.
+            spolningsbilder = sum(
+                max(1, reading.weight) for reading in readings if spolningar.ar_spolning(reading)
+            )
+            spolning = result.value is None and spolningsbilder >= SPOLNING_MIN_FRAMES
+            if spolning:
+                log.info(
+                    "displayen visar spolningens sida i %d bilder - en spolning pagar",
+                    spolningsbilder,
+                )
             # Flodet star pa sidan efter vardet. Den rostas for sig, och bara om
             # den gar att lasa - ett felaktigt flode skulle kunna se ut som ett
             # lackage och larma i onodan.
@@ -963,7 +1028,13 @@ class NightlyRunner:
                 {
                     "grupp": number,
                     "bilder": max(1, reading.weight),
-                    "sida": "flode" if id(reading) in {id(r) for r in flode_sida} else page_kind(reading),
+                    "sida": (
+                        "spolning"
+                        if spolningar.ar_spolning(reading)
+                        else "flode"
+                        if id(reading) in {id(r) for r in flode_sida}
+                        else page_kind(reading)
+                    ),
                     "varde": reading.value,
                     "konfidens": round(reading.confidence, 2),
                     "rostad": id(reading) in voted,
@@ -998,6 +1069,8 @@ class NightlyRunner:
                 # SAVE_FRAMES=av: da skrivs bara beviset, har.
                 evidence = self._skriv_bevis(run_dir, kandidater, result.value)
             image = str(evidence) if evidence else None
+            if spolning:
+                spolning_bild = self._skriv_spolningsbild(run_dir, kandidater)
 
             if result.ok:
                 if mqtt_up:
@@ -1008,7 +1081,15 @@ class NightlyRunner:
                     name for name, up in (("mqtt", mqtt_up), ("rest", rest_up)) if up
                 )
             else:
-                reason = _failure_reason(readings, cfg.min_confidence, note=page_note)
+                if spolning:
+                    # Displayen visar spolningens sida: vardet finns inte forran
+                    # spolningen ar klar. Det ar inget fel - det ar meningen.
+                    reason = (
+                        "spolning pagar - displayen visar spolningens sida, "
+                        "vardet lases nar spolningen ar klar"
+                    )
+                else:
+                    reason = _failure_reason(readings, cfg.min_confidence, note=page_note)
                 if mqtt_up:
                     self.mqtt.publish_failure(reason)
                 if rest_up:
@@ -1052,7 +1133,26 @@ class NightlyRunner:
                 flow_votes=flode.votes,
                 flow_note=flow_note,
                 calibration_note=kalibreringsnotis,
+                spolning=spolning,
+                spolning_bild=spolning_bild,
             )
+
+            # Spolningen bokfors har: antingen for att korningen sag displayens
+            # spolningssida (den pagar nu), eller for att vardet hoppat upp
+            # sedan forra lasningen (pumpen har spolat). Bada ar samma spolning
+            # om de ligger nara varandra i tid.
+            spolningsfil = getattr(self.cfg, "flushes_file", None)
+            if spolningsfil is not None:
+                summary.spolningar = spolningar.registrera(
+                    {"read_at": summary.finished, "numeric": summary.numeric},
+                    spolning=spolning,
+                    min_rise=cfg.flush_min_rise,
+                    dedup_hours=cfg.flush_dedup_hours,
+                    path=spolningsfil,
+                )
+                summary.spolning_text = spolningar.spolningstext(summary.spolningar)
+            elif spolning:
+                summary.spolning_text = spolningar.spolningstext({"spolning": True})
 
             # Senaste lasningen pa disk, for vardestjansten och Home Assistant.
             # Missade korningen vardet star det forra vardet kvar (se
@@ -1316,6 +1416,12 @@ PAGE_MIN_FRAMES = 3
 # bilder - och de behover inte komma direkt efter varandra, for en enstaka
 # bild mitt i ett sidbyte kan bli fel utan att vardet ar ett annat.
 READY_FRAMES = 3
+
+# Hur manga bilder av displayens spolningssida som behovs for att korningen ska
+# saga att en spolning pagar. Sidan (ett streck i den andra positionen) star
+# stilla i 10-12 s per varv, alltsa 6-8 bilder - tre racker for att en toning
+# inte ska forvaxlas med en spolning.
+SPOLNING_MIN_FRAMES = 3
 
 # Hur ofta tjansten tittar efter andrade installningar medan den vantar (s).
 # Kort nog att en andring i granssnittet marks direkt, langt nog att inte lasa

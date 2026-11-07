@@ -23,11 +23,13 @@ debug_frames/
 # Brand-ikonen hor till integrationen och ska med (gors om med tools/make_icon.py).
 !custom_components/*/brand/*.png
 
-# Senaste lasningen, historiken och loggen - skrivs av tjansten, inte kod.
+# Senaste lasningen, historiken, spolningarna och loggen - skrivs av tjansten, inte kod.
 latest.json
 latest.json.tmp
 history.jsonl
 history.jsonl.tmp
+spolningar.jsonl
+spolningar.jsonl.tmp
 *.log
 
 # Pythonskrräp

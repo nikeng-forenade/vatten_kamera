@@ -37,6 +37,9 @@
       "flode": {
         "name": "Flow"
       },
+      "spolningar": {
+        "name": "Flushes"
+      },
       "senast_last": {
         "name": "Last read"
       },
@@ -56,6 +59,9 @@
       },
       "lackage": {
         "name": "Leak"
+      },
+      "spolning": {
+        "name": "Flushing"
       }
     },
     "button": {

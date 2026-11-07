@@ -13,7 +13,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Bumpas vid varje andring sa vi har koll pa vad som kor pa servern.
-VERSION = "0.29.0"
+VERSION = "0.30.0"
 
 ROOT = Path(__file__).resolve().parent
 
@@ -79,6 +79,10 @@ INTERVAL_PAUSE_S = 5.0
 LATEST_FILE = Path(_get("LATEST_FILE") or DATA_DIR / "latest.json")
 # Alla lasningar, en per rad - underlaget for grafen i granssnittet.
 HISTORY_FILE = Path(_get("HISTORY_FILE") or DATA_DIR / "history.jsonl")
+# Spolningarna, en per rad. Vardet pa displayen raknar ner mot noll och hoppar
+# upp igen nar pumpen spolar - hoppet ar kvittot pa en spolning som redan hant,
+# och displayens egen spolningssida ar kvittot pa en som pagar.
+FLUSHES_FILE = Path(_get("FLUSHES_FILE") or DATA_DIR / "spolningar.jsonl")
 # Loggfilen som granssnittet visar de sista raderna ur.
 LOG_FILE = Path(_get("LOG_FILE") or DATA_DIR / "vatten_kamera.log")
 
@@ -221,6 +225,17 @@ class RunConfig:
     # Enhet for flodet (visas i granssnittet och i Home Assistant). Vad displayen
     # visar for enhet ar inte kant - kontrollera mot pumpen och andra vid behov.
     flow_unit: str = "l/h"
+    # --- Spolningarna -----------------------------------------------------
+    # Vardet pa displayen ar liter kvar innan spolning. Det sjunker nar vatten
+    # tas ut och hoppar upp igen nar pumpen har spolat - hoppet ar kvittot pa en
+    # spolning. Sa stor maste uppgangen vara for att rakna som ett hopp: en
+    # fellasning kan ge nagra hundradelar, en riktig spolning ger minst en
+    # halv enhet (fran nara noll upp till full kapacitet).
+    flush_min_rise: float = 0.20
+    # Två fynd av samma spolning - displayens spolningssida under tiden och
+    # vardehoppet efterat - far inte bli två spolningar. Ar den forra
+    # spolningen sa har farsk ar det samma.
+    flush_dedup_hours: float = 6.0
 
 
 @dataclass(frozen=True)
@@ -265,6 +280,8 @@ class Config:
     run: RunConfig
     reader: ReaderConfig
     calibration_file: Path = field(default=CALIBRATION_FILE)
+    # Var spolningarna bokfors. Ligger bredvid historiken, i samma DATA_DIR.
+    flushes_file: Path = field(default=FLUSHES_FILE)
     # Utsnitt for displayen, t.ex. "430,1185,590,1240" (x1,y1,x2,y2).
     # Satts i .env sa att kommandon slipper skicka med argument.
     calibration_roi: tuple[int, int, int, int] | None = None
@@ -329,6 +346,8 @@ def load_config() -> Config:
         flow_warn=_get_float("FLOW_WARN", 0.05),
         flow_warn_minutes=_get_float("FLOW_WARN_MINUTES", 30.0),
         flow_unit=_get("FLOW_UNIT", "l/h"),
+        flush_min_rise=_get_float("FLUSH_MIN_RISE", 0.20),
+        flush_dedup_hours=_get_float("FLUSH_DEDUP_HOURS", 6.0),
     )
 
     reader = ReaderConfig(

@@ -17,8 +17,10 @@ import numpy as np
 import pytest
 
 import pipeline
+import spolningar
 from config import ReaderConfig, RunConfig
 from display_reader import Calibration, Reading, consensus
+from tests.test_spolningar import spolningssida
 from pipeline import (
     _page_value_av,
     far_publicera,
@@ -832,3 +834,73 @@ def test_korningen_anvander_det_autokalibrerade_vardet(
     assert summary.value == "020"
     assert summary.confidence == pytest.approx(0.72)
     assert summary.calibration_note == "rutnatet flyttades 8 px"
+
+
+def test_korningen_ser_att_en_spolning_pagar(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Displayens spolningssida ska goras om till "spolning pagar", inte till ett fel."""
+    instans = _redo_for_korning(autokalibreringsinstans(monkeypatch, tmp_path), tmp_path, monkeypatch)
+    kallad = {"ja": False}
+
+    def autokalibrera(self: object, bilder: object) -> None:
+        kallad["ja"] = True
+        return None
+
+    monkeypatch.setattr(pipeline.NightlyRunner, "_autokalibrera", autokalibrera)
+
+    sida = spolningssida()
+    sida.weight = 5
+    svep = [annan_tidssida("1144", bilder=8), sida]
+    monkeypatch.setattr(
+        pipeline.NightlyRunner, "_capture_and_read", lambda self, **kw: (svep, [], [], [])
+    )
+
+    summary = instans.run_once(save=False)
+
+    assert summary.spolning is True
+    assert summary.value is None
+    assert "spolning" in summary.error.lower()
+    assert kallad["ja"] is False, "under en spolning finns inget varde att kalibrera mot"
+
+
+def test_korningen_bokfor_spolningen(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    instans = _redo_for_korning(autokalibreringsinstans(monkeypatch, tmp_path), tmp_path, monkeypatch)
+    fil = tmp_path / "spolningar.jsonl"
+    instans.cfg = SimpleNamespace(**{**vars(instans.cfg), "flushes_file": fil})
+
+    sida = spolningssida()
+    sida.weight = 5
+    svep = [annan_tidssida("1144", bilder=8), sida]
+    monkeypatch.setattr(
+        pipeline.NightlyRunner, "_capture_and_read", lambda self, **kw: (svep, [], [], [])
+    )
+
+    summary = instans.run_once(save=False)
+
+    rader = spolningar.read(path=fil)
+    assert len(rader) == 1
+    assert rader[0]["kalla"] == "sida"
+    assert summary.spolningar["spolningar_totalt"] == 1
+
+
+def test_spolningsbilden_sparas(tmp_path: Path) -> None:
+    """Bilden av spolningssidan ska sparas, sa att spolningen gar att se."""
+    instans = pipeline.NightlyRunner.__new__(pipeline.NightlyRunner)
+    sida = spolningssida()
+    sida.weight = 6
+
+    path = instans._skriv_spolningsbild(tmp_path, [(sida, b"jpeg-data")])
+
+    assert path is not None
+    assert Path(path).name.startswith("spolning_")
+    assert Path(path).read_bytes() == b"jpeg-data"
+
+
+def test_ingen_spolningsbild_utan_spolning(tmp_path: Path) -> None:
+    instans = pipeline.NightlyRunner.__new__(pipeline.NightlyRunner)
+    vanlig = varde("024", 0.8, bilder=5)
+
+    assert instans._skriv_spolningsbild(tmp_path, [(vanlig, b"jpeg-data")]) is None

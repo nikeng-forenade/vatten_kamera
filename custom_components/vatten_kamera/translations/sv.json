@@ -37,6 +37,9 @@
       "flode": {
         "name": "Flöde"
       },
+      "spolningar": {
+        "name": "Spolningar"
+      },
       "senast_last": {
         "name": "Senast last"
       },
@@ -56,6 +59,9 @@
       },
       "lackage": {
         "name": "Lackage"
+      },
+      "spolning": {
+        "name": "Spolning"
       }
     },
     "button": {

@@ -237,3 +237,16 @@ def test_konfigflodet_har_svenska_feltexter() -> None:
     assert anvanda
     for nyckel in anvanda:
         assert nyckel in svenska["config"]["error"], f"{nyckel} saknas i sv.json"
+
+
+def test_spolningen_finns_i_integrationen() -> None:
+    """Spolningen ska ga att se och rakna aven i Home Assistant."""
+    sensor = (INTEGRATION / "sensor.py").read_text(encoding="utf-8")
+    binar = (INTEGRATION / "binary_sensor.py").read_text(encoding="utf-8")
+
+    assert "class SpolningarSensor" in sensor
+    assert '_attr_translation_key = "spolningar"' in sensor
+    assert "class SpolningSensor" in binar
+    assert '_attr_translation_key = "spolning"' in binar
+    # Bada kommer ur senaste lasningen (latest.json), inte ur halsan.
+    assert "spolningar_totalt" in (INTEGRATION / "coordinator.py").read_text(encoding="utf-8")

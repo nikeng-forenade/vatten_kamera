@@ -281,6 +281,8 @@ Glöm inte `DIGIT_COUNT` i `.env` om displayen har annat antal siffror än fyra.
 | `FLOW_WARN_MINUTES` | `30` | ...varje läsning i så här många minuter |
 | `FLOW_UNIT` | `l/h` | Enheten som visas för flödet (kontrollera mot pumpen) |
 | `FLOW_EXTRA_S` | `20` | Hur länge körningen letar efter flödessidan innan den stannar |
+| `FLUSH_MIN_RISE` | `0.20` | Så stort måste värdehoppet vara för att räknas som en spolning |
+| `FLUSH_DEDUP_HOURS` | `6` | Så nära i tid är två fynd av samma spolning samma spolning |
 | `PUBLISH_TO` | `auto` | `auto`, `mqtt`, `rest`, `bada` eller `av` |
 | `HA_BASE_URL`, `HA_TOKEN` | – | Home Assistant |
 | `HA_LIGHT_ENTITY` | tom | Lampan vid pumpen. **Tom = ingen lampstyrning** |
@@ -409,7 +411,9 @@ HACS behöver också en **beskrivning** på repot, och mår bäst av ämnena `ha
 |---|---|
 | `sensor.vatten_kamera_niva` | Värdet (`0.58`). Attribut: `siffror`, `visas_som`, `konfidens`, `roster`, `bilder`, `last`, `bild`, `lage`, `nasta_korning` |
 | `sensor.vatten_kamera_flode` | Flödet just nu (`0.00`). Attribut: `lackage`, `troskel`, `minuter` |
+| `sensor.vatten_kamera_spolningar` | Antal bokförda spolningar. Attribut: `idag`, `senaste`, `pagar`, `text` |
 | `binary_sensor.vatten_kamera_lackage` | Är **på** när flödet legat kvar hela tiden — något rinner |
+| `binary_sensor.vatten_kamera_spolning` | Är **på** under tiden pumpen spolar |
 | `sensor.vatten_kamera_senast_last` | När värdet lästes (tidsstämpel) |
 | `sensor.vatten_kamera_status` | `Last` / `Laser nu` / `Ingen lasning` / `Okontaktbar` |
 | `binary_sensor.vatten_kamera_lasning_ok` | Gick senaste läsningen bra? |
@@ -443,6 +447,7 @@ visar det, och attributen `bild` och `visas_som` pekar ut det.
 | `captures/runs/<tid>/` | Bevisbilden (och hela serien om `SAVE_FRAMES=true`), plus `summary.json` med körningen steg för steg |
 | `latest.json` | Senaste läsningen — det HA-integrationen läser |
 | `history.jsonl` | Alla läsningar, en per rad. Underlaget för grafen |
+| `spolningar.jsonl` | Spolningarna, en per rad — underlaget för räkningen |
 | `vatten_kamera.log` | Loggen som gränssnittet visar |
 
 **Bilderna sparas i `KEEP_DAYS` dygn (standard 7).** Städningen körs automatiskt högst en
@@ -528,6 +533,37 @@ Två spärrar gör att larmet hellre är tyst än fel:
   (hellre inget än ett felaktigt), och ett flöde som saknas kan aldrig bli ett larm.
 
 Vill du bara läsa nivån: sätt `READ_FLOW=false` eller `FLOW_EXTRA_S=0`.
+
+## Spolningarna
+
+Värdet på displayen är **liter kvar innan spolning**. Det räknar ner när vatten tas ut och
+hoppar upp igen när pumpen har spolat — från nästan noll upp till sin fulla kapacitet.
+Hoppet är kvittot på en spolning, och det syns i efterhand även om tjänsten inte råkade
+titta just då.
+
+Under själva spolningen visar displayen en **annan sida**: ett streck i den andra
+sifferpositionen (`3-40` i stället för ett värde, mätt 2026-11-07). Den sidan går inte att
+läsa som ett värde, och det är meningen — värdet finns inte förrän spolningen är klar.
+Körningen känner igen strecket och skriver *spolning pågår* i stället för att kalla det en
+misslyckad läsning. Värdet som redan står i gränssnittet och i Home Assistant står kvar.
+
+Båda fynden bokförs i `spolningar.jsonl`, en rad per spolning:
+
+| Källa | När | Betydelse |
+|---|---|---|
+| `sida` | under spolningen | displayen visar strecket — spolningen pågår nu |
+| `hopp` | efter spolningen | värdet har hoppat upp — pumpen har spolat |
+
+De två är **samma spolning** om de ligger nära varandra i tid (`FLUSH_DEDUP_HOURS`), så en
+spolning räknas en gång — och upprepade körningar under samma spolning bokförs inte igen.
+
+Ett hopp mindre än `FLUSH_MIN_RISE` räknas inte: en felläsning ger några hundradelar,
+medan en riktig spolning går från nästan noll upp till full kapacitet.
+
+Gränssnittet visar antalet i panelen **Spolningarna** (med tiden för varje), en varning
+**Spolning pågår** medan det håller på, och ett streck vid tidsaxeln i grafen. I Home
+Assistant finns `sensor.vatten_kamera_spolningar` och
+`binary_sensor.vatten_kamera_spolning`, och `/api/spolningar` svarar med hela listan.
 
 ### Mätt mot displayen (2026-09-26)
 
@@ -991,6 +1027,7 @@ resten av `.env` utan att röra kommandoraden.
 * Senaste värdet, **bilden avläsaren valde** som bevis, och när det lästes
 * Tjänstens läge: nästa läsning, om en läsning pågår
 * **Varning om ingen automatisk läsning är igång** — kör du bara gränssnittet läser ingenting
+* **Spolningarna**: antalet, tiden för varje, och en varning medan en pågår
 * Testknappar för kamera, Home Assistant och MQTT
 * **Läs nu** och **Starta om tjänsten**
 * Inställningarna i `.env` — grupperade, med förklaringar. Bara fält som hör till valt

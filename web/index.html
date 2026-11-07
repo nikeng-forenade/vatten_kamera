@@ -83,6 +83,7 @@
   #graf .punkt:hover { fill: #ffd166; }
   #graf .vald { fill: #ffd166; stroke: #fff; stroke-width: 1.5; }
   #graf .misslyckad { fill: #7a4a4a; }
+  #graf .spolstreck { stroke: #ffb347; stroke-width: 2; }
   #graf text { fill: var(--dim); font-size: 11px; }
   .graf-fot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
   .graf-fot select { padding: 4px 8px; }
@@ -118,6 +119,13 @@
   .kal-siffror { font-size: .82rem; color: var(--dim); margin-top: 6px; line-height: 1.7; }
   .kal-siffror b { color: var(--text); font-weight: 500; }
   code { background: var(--panel2); padding: 2px 6px; border-radius: 5px; font-size: .8rem; }
+
+  /* Spolningarna: en rad per bokford spolning. */
+  .spol-lista { display: flex; flex-direction: column; font-size: .84rem; }
+  .spol-rad { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .spol-rad:last-child { border-bottom: none; }
+  .spol-rad .tid { min-width: 160px; color: var(--text); }
+  .spol-rad .dim { color: var(--dim); }
 </style>
 </head>
 <body>
@@ -166,6 +174,19 @@
         <figcaption id="grafText">Ingen punkt vald.</figcaption>
       </figure>
     </div>
+    </div>
+  </details>
+
+  <details class="panel" id="panelSpolningar">
+    <summary class="panel-titel">Spolningarna <span class="dim" id="spolInfo">hämtar…</span></summary>
+    <div class="panel-inne">
+      <p class="hint" style="margin:0 0 10px">
+        Värdet på displayen är <b>liter kvar innan spolning</b>. Det räknar ner när vatten tas
+        ut och hoppar upp igen när pumpen har spolat — hoppet är en spolning, och det syns i
+        efterhand även om tjänsten inte tittade just då. Under själva spolningen visar
+        displayen ett streck i stället för värdet; då står <b>Spolning pågår</b> ovanför värdet.
+      </p>
+      <div class="spol-lista" id="spolLista">hämtar…</div>
     </div>
   </details>
 
@@ -253,6 +274,9 @@
   <p class="hint warn" id="lackageVarning" hidden>
     <b>Flöde hela tiden</b> — <span id="lackageText"></span>
   </p>
+  <p class="hint warn" id="spolningVarning" hidden>
+    <b>Spolning pågår</b> — <span id="spolningText"></span>
+  </p>
   <p class="hint warn" id="kalibreringVarning" hidden>
     <b>Kalibreringen saknas</b> — tjänsten kan inte läsa displayen förrän den finns. Öppna
     <b>Rutan som ser siffrorna</b> och tryck <b>Mät automatiskt</b>, så mäts rutnätet fram och
@@ -309,6 +333,12 @@ function countdown(iso) {
 
 function klockaAv(iso) {
   return new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+}
+
+// "1 spolning bokförd" men "3 spolningar bokförda" - antalet ska lasas som svenska.
+function spolningarFras(antal) {
+  const n = Number(antal);
+  return n === 1 ? '1 spolning bokförd' : `${n} spolningar bokförda`;
 }
 
 async function refreshStatus() {
@@ -376,6 +406,9 @@ async function refreshStatus() {
     } else if (latest.flow_note) {
       $('valueMeta').innerHTML += ` · flöde: <i>${latest.flow_note}</i>`;
     }
+    if (health.spolningar_totalt) {
+      $('valueMeta').innerHTML += ` · <b>${spolningarFras(health.spolningar_totalt)}</b>`;
+    }
     $('valueVarning').hidden = !missat;
     if (missat) {
       $('valueVarning').innerHTML =
@@ -415,6 +448,25 @@ async function refreshStatus() {
       `<b>${health.lackage_minuter}</b> minuter — något rinner hela tiden? ` +
       `<span class="dim">(${health.lackage_text || ''})</span>`;
   }
+  // Pågår en spolning? Då visar displayen ett streck i stället för värdet, och
+  // värdet ovan är det senaste som gick att läsa.
+  $('spolningVarning').hidden = !health.spolning;
+  if (health.spolning) {
+    const spolbild = latest.spolning_bild_url
+      ? `<a href="${latest.spolning_bild_url}" target="_blank" rel="noopener" title="Öppna bilden i full storlek">`
+        + `<img src="${latest.spolning_bild_url}" alt="Displayen under spolningen" `
+        + `style="display:block;max-height:170px;border-radius:8px;border:1px solid var(--line);margin-top:8px">`
+        + `</a>`
+      : '';
+    $('spolningText').innerHTML =
+      `displayen visar spolningens sida, så värdet går inte att läsa just nu — ` +
+      `värdet ovan är det senaste som gick att läsa, och tjänsten fortsätter läsa. ` +
+      (health.spolningar_totalt
+        ? `<span class="dim">(${spolningarFras(health.spolningar_totalt)}, ` +
+          `${health.spolningar_idag} i dag)</span>`
+        : '') +
+      spolbild;
+  }
   // Utan kalibrering laser tjansten ingenting - saga det, i stallet for tystnad.
   $('kalibreringVarning').hidden = health.kalibrering !== false;
 
@@ -436,6 +488,43 @@ async function refreshStatus() {
 async function refreshLog() {
   const data = await api('/api/log?lines=120');
   $('log').textContent = (data.lines || []).join('\n') || 'tomt';
+}
+
+// --- Spolningarna: en rad per bokford spolning -------------------------------
+
+async function refreshSpolningar() {
+  const data = await api('/api/spolningar?limit=50');
+  if (data.ok === false) {
+    $('spolInfo').textContent = 'kunde inte läsas';
+    $('spolLista').textContent = data.text || data.error || 'kunde inte läsa spolningarna';
+    return;
+  }
+  const antal = Number(data.antal) || 0;
+  $('spolInfo').textContent = antal
+    ? `${spolningarFras(antal)} · ${data.spolningar_idag || 0} i dag`
+    : '— ingen än';
+  const lista = $('spolLista');
+  const punkter = data.punkter || [];
+  if (!punkter.length) {
+    lista.textContent = 'Ingen spolning har bokförts än.';
+    return;
+  }
+  lista.innerHTML = punkter.map((p) => {
+    const nar = new Date(p.tid);
+    const tid = isNaN(nar)
+      ? String(p.tid)
+      : nar.toLocaleString('sv-SE', { year: 'numeric', month: 'short', day: 'numeric',
+                                      hour: '2-digit', minute: '2-digit' });
+    let hur;
+    if (p.kalla === 'sida') {
+      hur = 'sågs på displayen under tiden';
+    } else if (typeof p.fore === 'number' && typeof p.efter === 'number') {
+      hur = `värdet hoppade ${p.fore.toFixed(2)} → ${p.efter.toFixed(2)}`;
+    } else {
+      hur = 'värdet hoppade upp';
+    }
+    return `<div class="spol-rad"><span class="tid">${tid}</span><span class="dim">${hur}</span></div>`;
+  }).join('');
 }
 
 // --- Grafen: vardet over tid, med bilden bakom varje punkt -------------------
@@ -553,6 +642,18 @@ function ritaGraf(punkter) {
     delar.push(
       `<circle class="${klass}" data-i="${i}" cx="${x(t)}" cy="${y(v)}" r="${utanVarde ? 3 : 4}">` +
       `<title>${titel}</title></circle>`
+    );
+  });
+  // Spolningarna far ett eget streck vid tidsaxeln - da syns det nar pumpen
+  // spolade, aven om just den lasningen inte gav nagot varde.
+  punkter.forEach((p) => {
+    if (!p.spolning) return;
+    const t = new Date(p.tid).getTime();
+    if (isNaN(t)) return;
+    delar.push(
+      `<line class="spolstreck" x1="${x(t)}" y1="${hojd - marginal.nere}" ` +
+      `x2="${x(t)}" y2="${hojd - marginal.nere - 12}">` +
+      `<title>Spolning ${String(p.tid).replace('T', ' ')}</title></line>`
     );
   });
   svg.innerHTML = delar.join('');
@@ -822,6 +923,7 @@ $('liveToggle').addEventListener('change', (event) => {
     refreshStatus();
     refreshLog();
     refreshGraph();
+    refreshSpolningar();
   } else {
     $('live').textContent = 'live av';
   }
@@ -831,6 +933,7 @@ $('refresh').addEventListener('click', () => {
   refreshStatus();
   refreshLog();
   refreshGraph();
+  refreshSpolningar();
 });
 
 $('grafPeriod').addEventListener('change', () => {
@@ -1038,6 +1141,7 @@ document.querySelectorAll('details.panel').forEach((panel) => {
     if (!panel.open) return;
     if (panel.querySelector('#kalVy')) kalRita();
     if (panel.querySelector('#graf')) refreshGraph();
+    if (panel.querySelector('#spolLista')) refreshSpolningar();
   });
 });
 
@@ -1048,11 +1152,13 @@ document.querySelectorAll('details.panel').forEach((panel) => {
   await refreshStatus();
   await refreshLog();
   await refreshGraph();
+  await refreshSpolningar();
   refreshCamera();
   kalLoad(false);
   setInterval(() => { if (live) refreshStatus(); }, 5000);
   setInterval(() => { if (live) refreshLog(); }, 20000);
   setInterval(() => { if (live) refreshGraph(); }, 15000);
+  setInterval(() => { if (live) refreshSpolningar(); }, 30000);
   setInterval(() => { if (live) refreshCamera(); }, 60000);
 })();
 </script>

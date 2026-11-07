@@ -13,6 +13,46 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.30.0 — 2026-11-07
+
+**Spolningarna syns och räknas.**
+
+* **Vad som saknades**: värdet är *liter kvar innan spolning*, men tjänsten visste inte när
+  pumpen faktiskt spolade. Under spolningen visar displayen en annan sida i stället för
+  värdet, så körningen misslyckades med *för få eniga läsningar* — och det såg ut som ett
+  fel trots att allt var som det skulle.
+* **Mätt 2026-11-07** kl. 10:45–11:35, medan pumpen spolade: displayen växlade mellan
+  klockan (`11:45`) och en sida som `3-40` — ett **streck i den andra sifferpositionen**,
+  där de vanliga sidorna har en siffra. Av 116 bilder från spolningen var 55 strecksidan,
+  och av 555 äldre bilder (september–oktober) var **ingen** det. Strecket är alltså
+  spolningens egen sida, inte en felläsning.
+* **Körningen känner igen strecket**: mittsegmentet lyser och högst kanten mot grannsiffran
+  utöver det (en siffra som tonar ut lyser i flera segment). Tre bilder krävs, så en toning
+  mellan två sidor kan inte förväxlas med en spolning. Då skriver körningen
+  *spolning pågår — värdet läses när spolningen är klar* i stället för ett fel, och
+  autokalibreringen hoppar över körningen: det finns inget värde att kalibrera mot.
+* **Räkningen**: värdet hoppar upp igen när pumpen har spolat (från nästan noll till full
+  kapacitet), och hoppet är kvittot på en spolning — även i efterhand. Både strecksidan och
+  hoppet bokförs i `spolningar.jsonl`, och de är **samma spolning** om de ligger nära
+  varandra i tid (`FLUSH_DEDUP_HOURS`), så antalet blir rätt. Ett hopp under
+  `FLUSH_MIN_RISE` räknas inte: en felläsning ger några hundradelar, en spolning ger minst
+  en halv enhet. En spolning som står kvar på displayen utan att värdet kommer tillbaka
+  emellan räknas inte om — först när ett värde lästs igen kan en ny spolning börja.
+* **Gränssnittet** har en panel **Spolningarna** (antalet, antalet i dag, tiden för varje),
+  en varning **Spolning pågår** medan det håller på — med **bilden av displayen** så att
+  spolningen går att se — antalet under värdet och ett streck vid tidsaxeln i grafen.
+  `/api/spolningar` svarar med listan, och `/api/health` har `spolning`,
+  `spolningar_totalt`, `spolningar_idag` och `senaste_spolning`.
+* **Home Assistant**: `sensor.vatten_kamera_spolningar` (totalt, med `idag` och `senaste`) och
+  `binary_sensor.vatten_kamera_spolning` (på under tiden).
+* **Inställningarna** `FLUSH_MIN_RISE` (0,20) och `FLUSH_DEDUP_HOURS` (6) finns i `.env` och
+  under **Spolningen** i gränssnittet.
+* Nya tester för strecket (även en tonande siffra, som inte får räknas), för sidan och
+  hoppet som en spolning, för dedup-fönstret, för att en körning under en spolning inte
+  kalibrerar om och för de nya entiteterna. Dessutom provades igenkänningen mot de sparade
+  bilderna från den verkliga spolningen: **55 av 55 strecksidor hittades, 0 av 61
+  klock-/värdesidor förväxlades**. **253 tester gröna.**
+
 ## 0.29.0 — 2026-10-19
 
 **Automatisk omkalibrering när kameran har rubbat sig.**

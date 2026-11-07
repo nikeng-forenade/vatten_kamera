@@ -669,3 +669,61 @@ def test_kalibreringspanelen_finns_i_sidan() -> None:
     # Panelerna ska ga att stanga, och vara stangda nar man kommer in.
     assert 'details class="panel"' in sida
     assert "<summary" in sida
+
+def test_granssnittet_visar_spolningen(server: StatusServer) -> None:
+    """Sidan ska visa att en spolning pagar, och lista de bokforda."""
+    status, html = hamta(server, "/")
+
+    assert status == 200
+    assert "/api/spolningar" in html
+    assert "spolningVarning" in html
+    assert "Spolningarna" in html
+
+
+def test_health_visar_spolningen(server: StatusServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    latest = tmp_path / "latest_spolning.json"
+    latest.write_text(
+        json.dumps(
+            {
+                "ok": True,
+                "value": "024",
+                "numeric": 0.24,
+                "spolning": True,
+                "spolning_text": "displayen visar spolningens sida",
+                "spolningar_totalt": 4,
+                "spolningar_idag": 1,
+                "senaste_spolning": "2026-11-07T10:00:00",
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(status_server, "LATEST_FILE", latest)
+
+    status, data = hamta(server, "/api/health")
+
+    assert status == 200
+    assert data["spolning"] is True
+    assert data["spolningar_totalt"] == 4
+    assert data["spolningar_idag"] == 1
+    assert data["senaste_spolning"] == "2026-11-07T10:00:00"
+
+
+def test_api_spolningar_listar_de_bokforda(server: StatusServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import spolningar
+
+    fil = tmp_path / "spolningar.jsonl"
+    fil.write_text(
+        json.dumps({"tid": "2026-11-06T10:00:00", "kalla": "hopp", "fore": 0.05, "efter": 1.22}) + "\n"
+        + json.dumps({"tid": "2026-11-07T10:00:00", "kalla": "sida"}) + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(spolningar, "FLUSHES_FILE", fil)
+
+    status, data = hamta(server, "/api/spolningar?limit=10")
+
+    assert status == 200
+    assert data["ok"] is True
+    assert data["antal"] == 2
+    assert data["spolningar_totalt"] == 2
+    # Nyast forst - det ar den ordningen listan i granssnittet visar.
+    assert data["punkter"][0]["tid"] == "2026-11-07T10:00:00"
