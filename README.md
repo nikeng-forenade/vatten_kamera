@@ -402,8 +402,31 @@ En force-push **tar inte** bort den från GitHub (gamla commits nås fortfarande
 Riktigt ren blir historiken först om repot raderas och skapas på nytt från den lokala koden.
 
 HACS behöver också en **beskrivning** på repot, och mår bäst av ämnena `hacs` och
-`integration`. Releases är frivilliga: utan dem installerar HACS från `main`, och
-`manifest.json`s `version` visas i stället för en tagg.
+`integration`.
+
+### Släppa en version
+
+Så fort **en** release finns slutar HACS att följa `main`: då erbjuds bara de versioner som
+ligger som **publicerad release**, och `manifest.json`s `version` räknas inte längre. En ny
+version som bara finns i `main` syns alltså inte i HACS — den senaste releasen står kvar som
+den nyaste, hur många commits som än har kommit efter.
+
+Släpp därför varje version i `CHANGELOG.md`:
+
+```bash
+git tag v0.31.0 <commit>
+git push origin v0.31.0
+gh release create v0.31.0 --verify-tag --latest \
+  --title "0.31.0 - kort rubrik" --notes-file anteckningar.md
+```
+
+Taggen ska heta samma version som `manifest.json` (`v`-prefixet går bra — HACS tar bort
+det). Releasen får **inte** vara draft eller förhandsversion: HACS hoppar över båda.
+`tests/test_hacs.py` vaktar att `manifest.json` och `config.py` har samma nummer.
+
+Finns **ingen** release alls installerar HACS från `main`. Har du precis publicerat en
+release och HACS ändå visar det gamla numret: **HACS → integrationen → ⋮ → Uppdatera
+information** (eller starta om Home Assistant) — HACS cachar listan över versioner.
 
 ### Entiteter
 
