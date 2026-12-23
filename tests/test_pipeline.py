@@ -953,3 +953,47 @@ def test_en_enstaka_strecksida_stoppar_inte_korningen(
     )
 
     assert sedda["antal"] > 5
+
+
+def test_autokalibrering_godkanner_spolningssidan(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Under en spolning finns inget varde - men strecksidan visar att rutnatet sitter.
+
+    Matt 2026-12-23: kameran flyttade sig 15 px vid saltpafyllning mitt under en
+    spolning. Med det gamla rutnatet hamnade strecket i segment e, med det nya
+    lastes sidan rent som '3-44'.
+    """
+    instans = autokalibreringsinstans(monkeypatch, tmp_path)
+    monkeypatch.setattr(pipeline, "measure_cells", lambda *a, **kw: (list(NYA_RUTOR), ["matt"]))
+    klockan = Reading(value="1346", confidence=0.0, digits=[cell(t) for t in "1346"],
+                      timestamp=0.0, boxes=[])
+    fel = Reading(value="3-11", confidence=0.0, digits=[cell(t) for t in "3?11"],
+                  timestamp=0.0, boxes=[])
+
+    def lasning(bild: np.ndarray, cal: Calibration, cfg: object, timestamp: float = 0.0) -> Reading:
+        nytt = tuple(cal.cell_boxes[0]) == tuple(NYA_RUTOR[0])
+        if int(bild[0, 0, 0]) == 2:
+            return spolningssida() if nytt else fel
+        return klockan
+
+    monkeypatch.setattr(pipeline, "read_image", lasning)
+
+    svar = instans._autokalibrera(gruppbilder())
+
+    assert svar is not None, "strecksidan med det nya rutnatet ar bevis nog"
+    assert instans.calibration.cell_boxes == NYA_RUTOR
+    assert (tmp_path / "calibration.json").exists()
+
+
+def test_korningen_slutar_utan_spolttid(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Syns inte 02:00 pa tre minuter ska korningen sluta - inte titta i 30."""
+    monkeypatch.setattr(pipeline, "UTAN_SPOLTTID_S", 0.05)
+
+    import time as tid
+
+    borjade = tid.perf_counter()
+    fejkad_korning(monkeypatch, tmp_path, FejkKamera(), duration_s=5.0)
+
+    # Utan gransen hade den tittat hela fonstret (fem sekunder).
+    assert tid.perf_counter() - borjade < 2.0

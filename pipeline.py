@@ -540,6 +540,7 @@ class NightlyRunner:
         flode_fangat = False
         flode_frist: float | None = None
         spolningsbilder = 0
+        borjade = time.time()
 
         while time.time() < deadline:
             if _AVBRYT.is_set():
@@ -587,6 +588,17 @@ class NightlyRunner:
                             spolningsbilder,
                         )
                         break
+                if (
+                    flode_frist is None
+                    and not ready.saw_recharge
+                    and time.time() - borjade >= UTAN_SPOLTTID_S
+                ):
+                    log.warning(
+                        "displayen har inte visat spolttiden (02:00) pa %.0f s - korningen"
+                        " slutar titta (spolar pumpen, eller har kameran flyttat sig?)",
+                        UTAN_SPOLTTID_S,
+                    )
+                    break
                 if flode_frist is None:
                     if ready.feed(lasning):
                         varde = ready.value
@@ -796,22 +808,37 @@ class NightlyRunner:
         )
 
         readings = self._lasa_bilder(bilder, ny)
-        if not has_recharge_page(readings):
-            log.warning(
-                "autokalibrering: det nya rutnatet hittade ingen spolttidssida (02:00)"
-                " - behaller det gamla"
-            )
-            return None
 
-        _target, _flode_sida, _page_note, _flow_note, result, _flode = self._tolka(readings)
-        if not result.ok:
-            log.warning(
-                "autokalibrering: det nya rutnatet gav inget varde (basta siffra"
-                " %.2f mot kravet %.2f) - behaller det gamla",
-                max((reading.confidence for reading in readings), default=0.0),
-                self.cfg.run.min_confidence,
-            )
-            return None
+        # Under en spolning finns varken 02:00 eller nagot varde att prova det
+        # nya rutnatet mot - men spolningssidan gar att kanna igen: ett streck
+        # i position 2 med mittsegmentet tant och inget annat. Ser det nya
+        # rutnatet den sidan (och det gamla inte gjorde det, annars hade vi
+        # inte kommit hit) sitter det ratt. Matt 2026-12-23: kameran flyttade
+        # sig 15 px vid saltpafyllning mitt under en spolning, och strecket
+        # hamnade i segment e i stallet for g.
+        spolningsbilder = sum(
+            max(1, reading.weight) for reading in readings if spolningar.ar_spolning(reading)
+        )
+        if spolningsbilder >= SPOLNING_MIN_FRAMES:
+            bevis = f"spolningssidan i {spolningsbilder} bilder"
+        else:
+            if not has_recharge_page(readings):
+                log.warning(
+                    "autokalibrering: det nya rutnatet hittade varken spolttidssidan (02:00)"
+                    " eller spolningssidan - behaller det gamla"
+                )
+                return None
+
+            _target, _flode_sida, _page_note, _flow_note, result, _flode = self._tolka(readings)
+            if not result.ok:
+                log.warning(
+                    "autokalibrering: det nya rutnatet gav inget varde (basta siffra"
+                    " %.2f mot kravet %.2f) - behaller det gamla",
+                    max((reading.confidence for reading in readings), default=0.0),
+                    self.cfg.run.min_confidence,
+                )
+                return None
+            bevis = f"vardet {result.value!r} (konfidens {result.confidence:.2f})"
 
         try:
             ny.save(self.cfg.calibration_file)
@@ -821,11 +848,9 @@ class NightlyRunner:
 
         self.calibration = ny
         log.info(
-            "autokalibrering: rutnatet hade drivit %.1f px - matt om, sparat och last"
-            " vardet %r (konfidens %.2f)",
+            "autokalibrering: rutnatet hade drivit %.1f px - matt om och sparat, det nya ser %s",
             drift,
-            result.value,
-            result.confidence,
+            bevis,
         )
         for line in rapport:
             log.debug("autokalibrering: %s", line)
@@ -1481,6 +1506,13 @@ SPOLNING_MIN_FRAMES = 3
 # forst sedan att en spolning pagick. Dubbla SPOLNING_MIN_FRAMES, sa att
 # rostningen efterat ocksa ser spolningen; det ar ett drygt varv (~20 s).
 SPOLNING_STOP_FRAMES = 6
+
+# Spolttidssidan (02:00) visas en gang per varv, ungefar varje minut. Har den
+# inte synts pa tre minuter hjalper det inte att titta resten av WINDOW_S:
+# antingen spolar pumpen (da visas den inte alls) eller sa har kameran flyttat
+# sig och rutnatet inte kanner igen den. I bada fallen ar det battre att sluta
+# och lata autokalibreringen forsoka med bilderna vi har.
+UTAN_SPOLTTID_S = 180.0
 
 # Hur ofta tjansten tittar efter andrade installningar medan den vantar (s).
 # Kort nog att en andring i granssnittet marks direkt, langt nog att inte lasa

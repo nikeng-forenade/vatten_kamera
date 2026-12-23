@@ -13,6 +13,24 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.31.1 — 2026-12-23
+
+**Autokalibreringen klarar en kamera som flyttat sig mitt under en spolning.**
+
+* **Felet**, sett samma dag: saltet fylldes på medan pumpen spolade, och kameran flyttade sig
+  ~15 px nedåt. Med det gamla rutnätet hamnade strecket på spolningssidan (`3-44`) i
+  segment *e* i stället för mittsegmentet, så spolningen kändes inte igen — och
+  autokalibreringen kastade ett korrekt uppmätt rutnät, eftersom den bara godkände ett
+  rutnät som hittar 02:00 och ett värde. Under en spolning finns inget av dem.
+* **Nu godkänns också spolningssidan** som bevis: ser det nya rutnätet strecksidan i minst
+  tre bilder, och det gamla inte gjorde det, sparas det nya. Mätt på bilden från i dag: det
+  uppmätta rutnätet (22 px drift) läser `3-44` och känner igen spolningen.
+* **En läsning slutar efter tre minuter utan 02:00** (`UTAN_SPOLTTID_S`). Sidan visas en gång
+  i minuten när allt fungerar; syns den inte på tre varv spolar pumpen eller har kameran
+  flyttat sig, och då hjälper det inte att titta resten av `WINDOW_S`. Autokalibreringen
+  får försöka direkt med bilderna som finns.
+* Nya tester för båda. **283 tester gröna.**
+
 ## 0.31.0 — 2026-12-23
 
 **Notis i Telegram när en spolning är klar.**

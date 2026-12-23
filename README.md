@@ -572,7 +572,9 @@ sifferpositionen (`3-40` i stället för ett värde, mätt 2026-11-07). Den sida
 läsa som ett värde, och det är meningen — värdet finns inte förrän spolningen är klar.
 Körningen känner igen strecket och skriver *spolning pågår* i stället för att kalla det en
 misslyckad läsning. Den slutar titta när strecket synts i sex bilder (~20 s): under en
-spolning visas aldrig 02:00, så annars skulle den titta hela `WINDOW_S`. Värdet som redan står i gränssnittet och i Home Assistant står kvar.
+spolning visas aldrig 02:00, så annars skulle den titta hela `WINDOW_S`. Har 02:00 inte
+synts på tre minuter slutar läsningen också. Har kameran flyttat sig under en spolning
+räcker strecksidan för autokalibreringen: ser det nya rutnätet strecket sparas det. Värdet som redan står i gränssnittet och i Home Assistant står kvar.
 
 Båda fynden bokförs i `spolningar.jsonl`, en rad per spolning:
 
