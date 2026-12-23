@@ -13,6 +13,20 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.33.1 — 2026-12-23
+
+**En sparad inställning gäller utan omstart — på riktigt.**
+
+* **Felet**: gränssnittet skriver inställningarna till `.env` och säger att de gäller från
+  nästa läsning. Men tjänsten läste `.env` bara när den startade, så ändringen gällde först
+  efter en omstart. Märktes när enheten (`UNIT=l`) sparades och läsningen efter fortfarande
+  saknade enhet.
+* **Rättelsen**: `load_config()` läser om `.env` varje gång, och tjänsten laddar om
+  inställningarna mellan läsningarna. En rad som tas bort ur `.env` får sitt standardvärde
+  igen. Det som systemd eller skalet sätter vinner fortfarande över `.env`, som förut.
+
+---
+
 ## 0.33.0 — 2026-12-23
 
 **Nytt gränssnitt.**

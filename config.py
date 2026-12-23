@@ -10,14 +10,46 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 # Bumpas vid varje andring sa vi har koll pa vad som kor pa servern.
-VERSION = "0.33.0"
+VERSION = "0.33.1"
 
 ROOT = Path(__file__).resolve().parent
+ENV_FIL = ROOT / ".env"
 
-load_dotenv(ROOT / ".env")
+# Det processen fick av sin omgivning (systemd, skalet, Home Assistant-tillagget)
+# vinner over .env - sa som load_dotenv alltid har gjort.
+_FRAN_OMGIVNINGEN = frozenset(os.environ)
+# Nycklarna som senast kom fran .env, sa att en rad som tas bort ocksa forsvinner.
+_FRAN_FILEN: set[str] = set()
+
+
+def las_env(path: Path | None = None) -> None:
+    """Laser .env in i miljon - igen och igen, inte bara nar modulen laddas.
+
+    Granssnittet sparar sina installningar i .env medan tjansten kor. Lastes
+    filen bara vid starten (som load_dotenv gor) skulle en andrad installning
+    inte galla forran efter en omstart, fast granssnittet lovar nasta lasning.
+    Darfor laser load_config() om filen varje gang.
+    """
+    fil = path if path is not None else ENV_FIL
+    try:
+        varden = dotenv_values(fil) if fil.exists() else {}
+    except (OSError, UnicodeDecodeError):
+        return  # en fil som inte gar att lasa just nu: behall det som galler
+    for nyckel in list(_FRAN_FILEN):
+        if nyckel not in varden:
+            os.environ.pop(nyckel, None)
+            _FRAN_FILEN.discard(nyckel)
+    for nyckel, varde in varden.items():
+        if nyckel in _FRAN_OMGIVNINGEN or varde is None:
+            continue
+        os.environ[nyckel] = varde
+        _FRAN_FILEN.add(nyckel)
+
+
+las_env()
 
 
 def _get(key: str, default: str = "") -> str:
@@ -309,6 +341,7 @@ class Config:
 
 
 def load_config() -> Config:
+    las_env()
     camera = CameraConfig(
         # Kamerans adress, anvandare och losenord star bara i .env (som ar
         # gitignorerad). Har finns inga varden alls - sa kan inget kamerahus
