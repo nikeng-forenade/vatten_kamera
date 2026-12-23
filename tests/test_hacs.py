@@ -250,3 +250,13 @@ def test_spolningen_finns_i_integrationen() -> None:
     assert '_attr_translation_key = "spolning"' in binar
     # Bada kommer ur senaste lasningen (latest.json), inte ur halsan.
     assert "spolningar_totalt" in (INTEGRATION / "coordinator.py").read_text(encoding="utf-8")
+
+
+def test_integrationen_skickar_handelsen_nar_spolningen_ar_klar() -> None:
+    """Handelsen ar vad en automation (t.ex. Telegram) lyssnar pa - namnet far inte glida."""
+    kod = (INTEGRATION / "coordinator.py").read_text(encoding="utf-8")
+    assert "SpolningsVakt" in kod
+    assert "async_fire(EVENT_SPOLNING_KLAR" in kod
+    assert 'EVENT_SPOLNING_KLAR = "vatten_kamera_spolning_klar"' in (
+        INTEGRATION / "handelser.py"
+    ).read_text(encoding="utf-8")

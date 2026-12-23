@@ -594,10 +594,44 @@ Gränssnittet visar antalet i panelen **Spolningarna** (med tiden för varje), e
 Assistant finns `sensor.vatten_kamera_spolningar` och
 `binary_sensor.vatten_kamera_spolning`, och `/api/spolningar` svarar med hela listan.
 
-### Notis i Telegram när spolningen är klar
+### Notis via Home Assistant när spolningen är klar
 
-Tjänsten kan skicka en notis till Telegram när en spolning är klar — direkt till Telegram,
-så Home Assistant behövs inte:
+Har du redan Telegram (eller mobilappen) i Home Assistant är det enklast att skicka notisen
+därifrån. HACS-integrationen skickar händelsen **`vatten_kamera_spolning_klar`** när en
+spolning blir klar, med en färdig text och bilden av displayen:
+
+```yaml
+alias: Spolningen är klar
+triggers:
+  - trigger: event
+    event_type: vatten_kamera_spolning_klar
+actions:
+  - action: telegram_bot.send_photo
+    data:
+      url: "{{ trigger.event.data.bild_url }}"
+      caption: "{{ trigger.event.data.text }}"
+```
+
+Vill du bara ha texten: `action: notify.<din tjänst>` med
+`message: "{{ trigger.event.data.text }}"`.
+
+| Fält i händelsen | Vad |
+|---|---|
+| `text` | Färdig notis: *✅ Spolningen är klar — 14:37*, värdet efter och före, hur länge |
+| `klar`, `borjade` | När spolningen blev klar och när den först syntes |
+| `fore`, `efter`, `enhet` | Värdet före och efter spolningen |
+| `minuter` | Ungefär hur länge den pågick (spolningar som syntes på displayen) |
+| `kalla` | `sida` (strecket syntes) eller `hopp` (värdet hade hoppat upp) |
+| `spolningar_totalt`, `spolningar_idag` | Antalet bokförda spolningar |
+| `bild_url` | Bilden av displayen, från tjänsten |
+
+Händelsen skickas en gång per spolning. Första hämtningen efter en omstart av Home Assistant
+skickar ingen, så en gammal spolning ger aldrig en notis. `/api/latest` har samma uppgifter
+i `senaste_klar`.
+
+### Notis direkt till Telegram (utan Home Assistant)
+
+Tjänsten kan också skicka notisen själv, direkt till Telegram:
 
 ```
 ✅ Spolningen är klar — 02:07

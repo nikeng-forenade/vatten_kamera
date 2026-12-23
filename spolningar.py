@@ -188,11 +188,25 @@ def sammanfatta(
     nu = nu or datetime.now()
     idag = nu.date().isoformat()
     senaste = rader[-1] if rader else None
+    klara = [rad for rad in rader if rad.get("klar")]
     return {
         "spolningar_totalt": len(rader),
         "spolningar_idag": sum(1 for rad in rader if str(rad.get("tid") or "")[:10] == idag),
         "senaste_spolning": (senaste or {}).get("tid"),
         "senaste_spolning_kalla": (senaste or {}).get("kalla", ""),
+        # Den senaste spolningen som blivit klar. Home Assistant-integrationen
+        # skickar en handelse nar den byts, och en automation dar kan skicka
+        # notisen (t.ex. till Telegram).
+        "senaste_klar": _klar_post(klara[-1]) if klara else None,
+    }
+
+
+def _klar_post(rad: dict[str, Any]) -> dict[str, Any]:
+    """Det som behovs om en klar spolning - utan intern bokforing (notis m.m.)."""
+    return {
+        nyckel: rad[nyckel]
+        for nyckel in ("tid", "klar", "kalla", "fore", "efter", "minuter")
+        if nyckel in rad
     }
 
 

@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import VattenKameraClient, VattenKameraError
 from .const import DOMAIN
+from .handelser import EVENT_SPOLNING_KLAR, SpolningsVakt
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -141,6 +142,7 @@ class VattenKameraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(seconds=max(10, scan_interval)),
         )
         self.client = client
+        self._spolningar = SpolningsVakt()
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
@@ -156,12 +158,18 @@ class VattenKameraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # skal att gora alla entiteter otillgangliga.
             _LOGGER.debug("halsa kunde inte lasas: %s", exc)
 
+        bild_url = self.client.absolute_url(latest.get("bild_url"))
+        # En spolning som blivit klar sedan forra hamtningen blir en handelse,
+        # sa att en automation kan skicka notisen (t.ex. till Telegram).
+        handelse = self._spolningar.ny(latest, bild_url=bild_url)
+        if handelse is not None:
+            _LOGGER.info("spolningen ar klar (%s) - skickar %s", handelse["klar"], EVENT_SPOLNING_KLAR)
+            self.hass.bus.async_fire(EVENT_SPOLNING_KLAR, handelse)
+
         return {
             "latest": latest,
             "health": health,
-            "reading": Reading.from_payload(
-                latest, self.client.absolute_url(latest.get("bild_url"))
-            ),
+            "reading": Reading.from_payload(latest, bild_url),
         }
 
     @property

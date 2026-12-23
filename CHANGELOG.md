@@ -13,6 +13,26 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.32.0 — 2026-12-23
+
+**Notisen kan skickas från Home Assistant.**
+
+* **Varför**: Telegram finns ofta redan i Home Assistant, och då är det där notisen hör
+  hemma — tillsammans med alla andra notiser, utan en andra bot.
+* **HACS-integrationen skickar händelsen `vatten_kamera_spolning_klar`** när en spolning
+  blir klar, med `text` (färdig notis), `klar`, `borjade`, `fore`, `efter`, `enhet`,
+  `minuter`, `kalla`, antalet spolningar och `bild_url`. En automation med
+  `telegram_bot.send_photo` skickar den med bilden — exemplet står i README.
+* **En gång per spolning**: integrationen kommer ihåg den senaste klara spolningen. Första
+  hämtningen efter en omstart av HA skickar ingen händelse, så en gammal spolning ger
+  aldrig en notis.
+* **Tjänsten** skriver den senaste klara spolningen i `senaste_klar` i `/api/latest` och
+  `/api/health`, med den färdiga texten.
+* Telegram direkt från tjänsten finns kvar för den som inte har HA — den är bara på när
+  token och chatt-id är ifyllda.
+* Nya tester för händelsen (en gång, inte efter omstart, en äldre tjänst utan fältet) och för
+  `senaste_klar`. **290 tester gröna.**
+
 ## 0.31.1 — 2026-12-23
 
 **Autokalibreringen klarar en kamera som flyttat sig mitt under en spolning.**

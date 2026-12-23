@@ -1148,6 +1148,7 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
                 "spolningar_totalt": latest.get("spolningar_totalt") or 0,
                 "spolningar_idag": latest.get("spolningar_idag") or 0,
                 "senaste_spolning": latest.get("senaste_spolning"),
+                "senaste_klar": latest.get("senaste_klar"),
                 "enhet": cfg.mqtt.unit,
                 "aldsta_lasning_s": age,
                 "adress": f"http://{socket.gethostname()}:{PORT}",

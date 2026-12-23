@@ -180,6 +180,9 @@ class RunSummary:
             "spolningar_totalt": self.spolningar.get("spolningar_totalt", 0),
             "spolningar_idag": self.spolningar.get("spolningar_idag", 0),
             "senaste_spolning": self.spolningar.get("senaste_spolning"),
+            # Den senaste spolningen som blivit klar (tid, fore, efter, text).
+            # Integrationen i Home Assistant skickar en handelse nar den byts.
+            "senaste_klar": self.spolningar.get("senaste_klar"),
         }
 
 
@@ -1186,6 +1189,18 @@ class NightlyRunner:
                     path=spolningsfil,
                 )
                 summary.spolning_text = spolningar.spolningstext(summary.spolningar)
+                klar = summary.spolningar.get("senaste_klar")
+                if klar:
+                    # Fardig text for notisen, sa att en automation i Home
+                    # Assistant kan skicka den rakt av.
+                    import telegram_notis
+
+                    klar["text"] = telegram_notis.spolning_klar_text(
+                        klar,
+                        summary.spolningar,
+                        unit=self.cfg.mqtt.unit,
+                        decimaler=self.cfg.reader.decimals,
+                    )
                 self._meddela_spolningar(summary, spolningsfil)
             elif spolning:
                 summary.spolning_text = spolningar.spolningstext({"spolning": True})
