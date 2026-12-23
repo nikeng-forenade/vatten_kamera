@@ -13,7 +13,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Bumpas vid varje andring sa vi har koll pa vad som kor pa servern.
-VERSION = "0.30.0"
+VERSION = "0.31.0"
 
 ROOT = Path(__file__).resolve().parent
 
@@ -140,6 +140,26 @@ class MqttConfig:
     client_id: str = "vatten_kamera"
     discovery_prefix: str = "homeassistant"
     enabled: bool = False
+
+
+@dataclass(frozen=True)
+class TelegramConfig:
+    """Notiser till Telegram, direkt fran tjansten (Bot API).
+
+    Token far man av @BotFather, chatt-id:t ar den chatt (eller grupp) som
+    notisen ska till. Bada star bara i .env, aldrig i koden.
+    """
+
+    token: str = ""
+    chat_id: str = ""
+    enabled: bool = False
+    # Skicka med bilden av displayen, sa att vardet gar att se med egna ogon.
+    photo: bool = True
+    timeout_s: float = 15.0
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.enabled and self.token and self.chat_id)
 
 
 @dataclass(frozen=True)
@@ -279,6 +299,7 @@ class Config:
     mqtt: MqttConfig
     run: RunConfig
     reader: ReaderConfig
+    telegram: TelegramConfig = field(default_factory=TelegramConfig)
     calibration_file: Path = field(default=CALIBRATION_FILE)
     # Var spolningarna bokfors. Ligger bredvid historiken, i samma DATA_DIR.
     flushes_file: Path = field(default=FLUSHES_FILE)
@@ -366,7 +387,18 @@ def load_config() -> Config:
         clip_bottom=_get_float("CLIP_BOTTOM", 0.0),
     )
 
-    return Config(camera=camera, ha=ha, mqtt=mqtt, run=run, reader=reader,
+    telegram = TelegramConfig(
+        token=_get("TELEGRAM_BOT_TOKEN"),
+        chat_id=_get("TELEGRAM_CHAT_ID"),
+        # Pa sa fort token och chatt finns - samma som MQTT_ENABLED.
+        enabled=_get_bool(
+            "TELEGRAM_ENABLED", bool(_get("TELEGRAM_BOT_TOKEN") and _get("TELEGRAM_CHAT_ID"))
+        ),
+        photo=_get_bool("TELEGRAM_PHOTO", True),
+        timeout_s=_get_float("TELEGRAM_TIMEOUT_S", 15.0),
+    )
+
+    return Config(camera=camera, ha=ha, mqtt=mqtt, run=run, reader=reader, telegram=telegram,
                   calibration_roi=_parse_roi(_get("CALIBRATION_ROI")))
 
 

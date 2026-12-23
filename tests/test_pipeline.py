@@ -403,7 +403,12 @@ class FejkKameraMedAvbrott(FejkKamera):
 
 
 def fejkad_korning(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kamera: FejkKamera, *, duration_s: float = 0.5
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    kamera: FejkKamera,
+    *,
+    duration_s: float = 0.5,
+    lasare: object = None,
 ) -> tuple[object, dict[str, int]]:
     """Kor bildslingan utan kamera, nat eller vantan - och returnerar vad den sag."""
     monkeypatch.setattr(pipeline.NightlyRunner, "__init__", lambda self, cfg, **kw: None)
@@ -420,7 +425,7 @@ def fejkad_korning(
     olasbar = Reading(value="", confidence=0.0, digits=[], timestamp=0.0, boxes=[], ok=False)
     monkeypatch.setattr(pipeline, "crop_roi", lambda *a, **kw: np.zeros((8, 8), dtype=np.uint8))
     monkeypatch.setattr(pipeline, "image_from_crop", lambda *a, **kw: np.zeros((8, 8, 3), dtype=np.uint8))
-    monkeypatch.setattr(pipeline, "read_image", lambda *a, **kw: olasbar)
+    monkeypatch.setattr(pipeline, "read_image", lasare or (lambda *a, **kw: olasbar))
 
     sedda: dict[str, int] = {}
 
@@ -904,3 +909,47 @@ def test_ingen_spolningsbild_utan_spolning(tmp_path: Path) -> None:
     vanlig = varde("024", 0.8, bilder=5)
 
     assert instans._skriv_spolningsbild(tmp_path, [(vanlig, b"jpeg-data")]) is None
+
+
+def test_korningen_slutar_titta_nar_spolningen_syns(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Under en spolning visas aldrig 02:00 - korningen far inte titta hela fonstret.
+
+    Matt 2026-12-23: en korning som startade 13:25 medan pumpen spolade tittade
+    i 30 minuter (WINDOW_S=1800) utan att nagonsin se spolttiden, och under
+    tiden blockerades alla andra lasningar.
+    """
+    sida = spolningssida()
+    klockan = Reading(value="1346", confidence=0.0, digits=[], timestamp=0.0, boxes=[], ok=False)
+    bilder = iter([klockan, sida, klockan, sida, sida, sida, klockan, sida, sida] + [klockan] * 100_000)
+
+    _, sedda = fejkad_korning(
+        monkeypatch,
+        tmp_path,
+        FejkKamera(),
+        duration_s=5.0,
+        lasare=lambda *a, **kw: next(bilder),
+    )
+
+    # Sjatte strecksidan ar bild nummer 9 - dar ska korningen stanna.
+    assert sedda["antal"] == 9
+
+
+def test_en_enstaka_strecksida_stoppar_inte_korningen(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Nagra strecksidor racker inte - en toning far inte avbryta en vanlig lasning."""
+    sida = spolningssida()
+    klockan = Reading(value="1346", confidence=0.0, digits=[], timestamp=0.0, boxes=[], ok=False)
+    bilder = iter([sida] * 5 + [klockan] * 100_000)
+
+    _, sedda = fejkad_korning(
+        monkeypatch,
+        tmp_path,
+        FejkKamera(),
+        duration_s=0.3,
+        lasare=lambda *a, **kw: next(bilder),
+    )
+
+    assert sedda["antal"] > 5

@@ -539,6 +539,7 @@ class NightlyRunner:
         flode_rakning: Counter[str] = Counter()
         flode_fangat = False
         flode_frist: float | None = None
+        spolningsbilder = 0
 
         while time.time() < deadline:
             if _AVBRYT.is_set():
@@ -577,6 +578,15 @@ class NightlyRunner:
             if stop_when_ready:
                 if flode_fangat:
                     break
+                if flode_frist is None and spolningar.ar_spolning(lasning):
+                    spolningsbilder += 1
+                    if spolningsbilder >= SPOLNING_STOP_FRAMES:
+                        log.info(
+                            "displayen visar spolningens sida (%d bilder) - en spolning pagar,"
+                            " korningen slutar titta",
+                            spolningsbilder,
+                        )
+                        break
                 if flode_frist is None:
                     if ready.feed(lasning):
                         varde = ready.value
@@ -1151,6 +1161,7 @@ class NightlyRunner:
                     path=spolningsfil,
                 )
                 summary.spolning_text = spolningar.spolningstext(summary.spolningar)
+                self._meddela_spolningar(summary, spolningsfil)
             elif spolning:
                 summary.spolning_text = spolningar.spolningstext({"spolning": True})
 
@@ -1186,6 +1197,39 @@ class NightlyRunner:
             )
 
         return summary
+
+    def _meddela_spolningar(self, summary: RunSummary, spolningsfil: Path) -> None:
+        """Notis till Telegram for varje spolning som ar klar men inte meddelad.
+
+        Den som blev klar i den har lasningen far bilden av displayen med sig.
+        En notis som inte gick fram provas igen vid nasta lasning (se
+        `spolningar.ej_meddelade`). Far aldrig stoppa korningen.
+        """
+        telegram = getattr(self.cfg, "telegram", None)
+        if telegram is None or not telegram.configured:
+            return
+        try:
+            import telegram_notis
+
+            nu_klar = (summary.spolningar.get("klar") or {}).get("tid")
+            for rad in spolningar.ej_meddelade(path=spolningsfil):
+                text = telegram_notis.spolning_klar_text(
+                    rad,
+                    summary.spolningar,
+                    unit=self.cfg.mqtt.unit,
+                    decimaler=self.cfg.reader.decimals,
+                )
+                bild = summary.image if rad.get("tid") == nu_klar else None
+                ok, svar = telegram_notis.skicka(telegram, text, bild=bild)
+                if ok:
+                    log.info("notis om spolningen skickad till Telegram")
+                else:
+                    log.warning("notisen om spolningen gick inte fram: %s", svar)
+                spolningar.markera_notis(
+                    str(rad.get("tid")), "skickad" if ok else svar, path=spolningsfil
+                )
+        except Exception:  # noqa: BLE001 - en notis far aldrig fallet korningen
+            log.exception("notisen om spolningen kraschade")
 
     def run_forever(self) -> None:
         """Vantar in nasta klockslag och kor, om och om igen.
@@ -1324,6 +1368,13 @@ class NightlyRunner:
                     summary.value, summary.votes, summary.confidence, summary.error or "-",
                 )
                 senast = _som_tid(summary.finished) or datetime.now()
+            else:
+                # En annan lasning var i gang (t.ex. 'Las nu'). Raknas inte
+                # takten om fran nu ligger nasta lasning kvar i det forflutna,
+                # och da forsoker slingan igen direkt - tusentals ganger i
+                # sekunden, med en varning i loggen varje gang, tills den
+                # andra lasningen ar klar. Den ger ju ett farskt varde anda.
+                senast = datetime.now()
 
             # Nasta lasning = den forra blev klar + EVERY_MINUTES. Malet raknas om
             # under vilan, sa att en andrad tid i granssnittet galler direkt.
@@ -1422,6 +1473,14 @@ READY_FRAMES = 3
 # stilla i 10-12 s per varv, alltsa 6-8 bilder - tre racker for att en toning
 # inte ska forvaxlas med en spolning.
 SPOLNING_MIN_FRAMES = 3
+
+# Sa manga bilder av spolningssidan och korningen slutar titta. Under en
+# spolning visar displayen aldrig spolttiden 02:00 - bara klockan och
+# strecksidan - sa vakten som vantar pa 02:00 och vardet efter den slar aldrig
+# till. Utan den har gransen tittade korningen hela WINDOW_S (30 min) och sade
+# forst sedan att en spolning pagick. Dubbla SPOLNING_MIN_FRAMES, sa att
+# rostningen efterat ocksa ser spolningen; det ar ett drygt varv (~20 s).
+SPOLNING_STOP_FRAMES = 6
 
 # Hur ofta tjansten tittar efter andrade installningar medan den vantar (s).
 # Kort nog att en andring i granssnittet marks direkt, langt nog att inte lasa

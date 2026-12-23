@@ -219,8 +219,13 @@ def registrera(
     gor ocksa en spolning som star kvar pa displayen utan att vardet kommer
     tillbaka emellan - forst nar ett varde last igen kan en ny spolning borja.
 
-    Returnerar sammanfattningen plus `spolning` (pagick den under lasningen)
-    och `ny` (bokfordes en spolning nu).
+    En spolning som sags pa displayen ar klar vid forsta vardet efterat - den
+    far da `klar`, `efter`, `fore` och `minuter`. En spolning som hittas via
+    hoppet ar klar redan nar den bokfors.
+
+    Returnerar sammanfattningen plus `spolning` (pagick den under lasningen),
+    `ny` (bokfordes en spolning nu) och `klar` (spolningen som blev klar i den
+    har lasningen, annars None).
     """
     mal = _mal(path)
     rader = read(path=mal)
@@ -255,19 +260,103 @@ def registrera(
                     "text": "vardet hoppade upp - pumpen har spolat",
                 }
 
+    klar: dict[str, Any] | None = None
+    if ny is not None and ny["kalla"] == "hopp":
+        # Hoppet syns forst nar spolningen redan ar over.
+        ny["klar"] = tid
+        klar = ny
+    elif not spolning:
+        klar = _avsluta(rader, lasning, tid, historik)
+
     if ny is not None:
         rader.append(ny)
-        write(rader[-MAX_ROWS:], path=mal)
         log.info(
             "spolning bokford (%s): %s",
             ny["kalla"],
             ny.get("text", ""),
         )
+    if ny is not None or klar is not None:
+        write(rader[-MAX_ROWS:], path=mal)
+    if klar is not None:
+        log.info("spolningen ar klar (%s)", klar.get("klar"))
 
     info = sammanfatta(rader=rader, nu=nu)
     info["spolning"] = bool(spolning)
     info["ny"] = ny is not None
+    info["klar"] = dict(klar) if klar is not None else None
     return info
+
+
+def _avsluta(
+    rader: list[dict[str, Any]],
+    lasning: dict[str, Any],
+    tid: str,
+    historik: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Ar spolningen som sags pa displayen klar nu? Da far den sin sluttid.
+
+    Den ar klar vid forsta lasta vardet efter strecksidan. Ett varde som lasts
+    emellan betyder att den redan var klar (eller bokfordes fore den har
+    versionen) - da ar det inte den har lasningen som avslutar den, och ingen
+    notis ska ga ut for en gammal spolning.
+    """
+    varde = lasning.get("numeric")
+    if not rader or not isinstance(varde, (int, float)):
+        return None
+    senaste = rader[-1]
+    if senaste.get("kalla") != "sida" or senaste.get("klar"):
+        return None
+    if _varde_sedan(rader, historik):
+        return None
+    senaste["klar"] = tid
+    senaste["efter"] = round(float(varde), 3)
+    fore = _foregaende_varde(str(senaste.get("tid") or ""), historik)
+    if fore is not None:
+        senaste["fore"] = round(fore, 3)
+    borjan, slut = _tid(senaste), _tid({"tid": tid})
+    if borjan is not None and slut is not None and slut >= borjan:
+        senaste["minuter"] = round((slut - borjan).total_seconds() / 60.0, 1)
+    return senaste
+
+
+# ---------------------------------------------------------------------------
+# Notiserna
+# ---------------------------------------------------------------------------
+
+# Misslyckas en notis (Telegram nere, natet borta) provas den igen vid nasta
+# lasning - men inte for evigt: en spolning som ar klar sedan lange ar ingen
+# nyhet langre.
+NOTIS_MAX_TIMMAR = 2.0
+
+
+def ej_meddelade(
+    *,
+    path: Path | None = None,
+    nu: datetime | None = None,
+    max_timmar: float = NOTIS_MAX_TIMMAR,
+) -> list[dict[str, Any]]:
+    """Klara spolningar som annu inte fatt sin notis, aldst forst."""
+    nu = nu or datetime.now()
+    kvar: list[dict[str, Any]] = []
+    for rad in read(path=path):
+        if not rad.get("klar") or rad.get("notis") == "skickad":
+            continue
+        klar = _tid({"tid": rad.get("klar")})
+        if klar is None or nu - klar > timedelta(hours=max_timmar):
+            continue
+        kvar.append(rad)
+    return kvar
+
+
+def markera_notis(tid: str, status: str, *, path: Path | None = None) -> None:
+    """Skriver ner hur notisen for spolningen `tid` gick ("skickad" eller felet)."""
+    mal = _mal(path)
+    rader = read(path=mal)
+    for rad in rader:
+        if rad.get("tid") == tid:
+            rad["notis"] = status
+            write(rader, path=mal)
+            return
 
 
 def spolningstext(info: dict[str, Any]) -> str:

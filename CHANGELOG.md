@@ -13,6 +13,58 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.31.0 — 2026-12-23
+
+**Notis i Telegram när en spolning är klar.**
+
+* **Vad som saknades**: tjänsten såg när pumpen spolade, men det syntes bara om man tittade
+  i gränssnittet eller i Home Assistant. Nu kan en notis gå till Telegram när spolningen är
+  klar — med värdet efter och före, ungefär hur länge den pågick, och bilden av displayen.
+* **Direkt till Telegram**, via Bot API och `requests` (som redan fanns). Home Assistant
+  behövs inte, och notisen kommer även när HA ligger nere.
+* **När är spolningen klar?** En spolning som syntes på displayen (`sida`) är klar vid
+  första lästa värdet efter strecket. En spolning som hittades via värdehoppet (`hopp`) är
+  klar redan när den bokförs. Raden i `spolningar.jsonl` får `klar`, `efter`, `fore`,
+  `minuter` och `notis`. Har ett värde lästs emellan avslutas den inte i efterhand, så
+  spolningar från före den här versionen ger inga notiser.
+* **En gång per spolning**: notisen markeras som `skickad`. Gick den inte fram provas den
+  igen vid nästa läsning, i upp till två timmar. Går bilden inte att skicka skickas texten
+  ensam.
+* **Inställningarna** `TELEGRAM_BOT_TOKEN` (hemlig), `TELEGRAM_CHAT_ID`, `TELEGRAM_ENABLED`
+  och `TELEGRAM_PHOTO` finns under **Telegram** i gränssnittet och i `.env.example`.
+  Kortet **Telegram** har knappen **Testa Telegram**, som skickar en testnotis — eller, om
+  chatt-id:t saknas, visar vilka chattar som skrivit till boten. `/api/test/telegram` gör
+  samma sak.
+* **Token syns aldrig**: den sitter i adressen till API:t, och `requests` skriver ut
+  adressen vid nätverksfel. Varje feltext tvättas innan den loggas eller visas.
+
+**Rättat: en läsning under en spolning tittade i 30 minuter.**
+
+* **Felet**, sett 2026-12-23: en läsning som startade 13:25 medan pumpen spolade tittade hela
+  `WINDOW_S` (1800 s) utan resultat. Läsningen slutar tidigt när den sett spolttiden 02:00
+  och värdet efter den — men under en spolning visar displayen bara klockan och
+  strecksidan, aldrig 02:00. Under de 30 minuterna stod alla andra läsningar still, och
+  *spolning pågår* syntes först när fönstret var slut.
+* **Nu** slutar läsningen när den sett strecksidan i sex bilder (`SPOLNING_STOP_FRAMES`,
+  ett drygt varv, ~20 s). Några enstaka strecksidor räcker inte, så en toning kan inte
+  avbryta en vanlig läsning.
+
+**Rättat: loggen fylldes med *en lasning paga redan*.**
+
+* **Felet**: tog en läsning från **Läs nu** (eller HA-knappen) längre tid än
+  `EVERY_MINUTES`, hoppade den schemalagda läsningen över, som den skulle, men tiden för
+  nästa läsning flyttades inte fram. Den låg kvar i det förflutna, så slingan försökte igen
+  direkt: tusentals varningar i sekunden, och en processorkärna som gick för fullt, tills
+  den andra läsningen var klar. 2026-12-23 blev det **370 000 rader på sju minuter**, och
+  journald fick strypa loggen.
+* **Nu**: en överhoppad läsning räknar takten från när den hoppade över, så nästa försök
+  kommer ett helt intervall senare. Den andra läsningen ger ju ett färskt värde ändå.
+* Nya tester för texten, bilden, att texten skickas ensam när bilden inte går, att token
+  aldrig syns i ett fel, att chatt-id:t hittas, när en spolning blir klar (och inte blir
+  klar två gånger eller i efterhand), att notisen skickas en gång och provas igen, och för
+  slingan som inte får snurra och läsningen som ska sluta titta under en spolning.
+  **281 tester gröna.**
+
 ## 0.30.0 — 2026-11-07
 
 **Spolningarna syns och räknas.**

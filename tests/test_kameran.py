@@ -64,6 +64,13 @@ def test_exempelfilen_har_tomma_kamerafalt() -> None:
         assert nyckel in rader, f"{nyckel} ska finnas men vara tom i .env.example"
 
 
+def test_exempelfilen_har_tom_telegram_token() -> None:
+    """Botens token ar en hemlighet - den far inte ha ett exempelvarde i repot."""
+    rader = (ROT / ".env.example").read_text(encoding="utf-8").splitlines()
+    for nyckel in ("TELEGRAM_BOT_TOKEN=", "TELEGRAM_CHAT_ID="):
+        assert nyckel in rader, f"{nyckel} ska finnas men vara tom i .env.example"
+
+
 def test_kameran_sager_till_nar_adressen_saknas() -> None:
     """En tom adress ska ge ett begripligt fel - inte ett krångligt socket-fel."""
     with pytest.raises(CameraError) as fel:

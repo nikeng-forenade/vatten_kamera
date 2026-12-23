@@ -247,6 +247,47 @@ def test_schemalagd_korning_hoppar_over_nar_en_annan_laser(
     assert instans.run_once_if_free() is None
 
 
+def test_intervall_vantar_ett_varv_nar_en_annan_laser(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hoppar den schemalagda lasningen over ska den vanta, inte forsoka igen direkt.
+
+    Forut lag nasta lasning kvar i det forflutna om 'Las nu' hoss pa langre an
+    intervallet, och da snurrade slingan utan paus - loggen fylldes med
+    tusentals rader 'en lasning paga redan' i sekunden.
+    """
+    instans = runner(monkeypatch, mode="intervall", every_minutes=5)
+    gammal = fejkad_summary()
+    en_timme_sedan = datetime.now() - timedelta(hours=1)
+    gammal.finished = en_timme_sedan.isoformat(timespec="seconds")
+    svar = [gammal, None]
+    forsok = {"n": 0}
+
+    def korning(self: NightlyRunner) -> RunSummary | None:
+        forsok["n"] += 1
+        if forsok["n"] > len(svar):
+            pytest.fail("slingan forsokte igen utan att vanta")
+        return svar[forsok["n"] - 1]
+
+    mal: list[datetime] = []
+
+    def fejkad_set_state(**kw: object) -> None:
+        if kw.get("next_run"):
+            mal.append(datetime.fromisoformat(str(kw["next_run"])))
+
+    monkeypatch.setattr(NightlyRunner, "run_once_if_free", korning)
+    monkeypatch.setattr(pipeline, "set_state", fejkad_set_state)
+    monkeypatch.setattr(
+        NightlyRunner, "wait_until", lambda self, target, **kw: (_ for _ in ()).throw(Klar())
+    )
+
+    with pytest.raises(Klar):
+        instans._run_forever()
+
+    assert forsok["n"] == 2
+    # Efter den overhoppade lasningen: ett helt varv fram, inte i det forflutna.
+    kvar = mal[-1] - datetime.now()
+    assert timedelta(minutes=4) < kvar <= timedelta(minutes=5)
+
+
 def test_schemalagd_korning_kor_nar_ingen_annan_ar_i_gang(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -279,7 +279,7 @@ def test_okand_vag_ger_404(server: StatusServer) -> None:
     assert data["ok"] is False
 
 
-@pytest.mark.parametrize("vad", ["camera", "ha", "mqtt"])
+@pytest.mark.parametrize("vad", ["camera", "ha", "mqtt", "telegram"])
 def test_testvagarna_svarar(server: StatusServer, monkeypatch: pytest.MonkeyPatch, vad: str) -> None:
     """Vaggarna ska svara - proven mot kamera och HA stamplas har, sa att testet
     inte ror nagon riktig maskinvara."""

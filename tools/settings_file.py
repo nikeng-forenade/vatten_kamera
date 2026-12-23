@@ -41,7 +41,7 @@ STANDARD_FIL = "settings_export.json"
 
 # Poster i .env som ar hemliga. Allt som slutar pa _PASSWORD eller _TOKEN
 # filtreras dessutom bort, sa att en ny hemlighet inte kan smita med av misstag.
-HEMLIGHETER = ("CAMERA_PASSWORD", "HA_TOKEN", "MQTT_PASSWORD")
+HEMLIGHETER = ("CAMERA_PASSWORD", "HA_TOKEN", "MQTT_PASSWORD", "TELEGRAM_BOT_TOKEN")
 
 # Var installationen bor - inte hur den laser. Att flytta dem till en annan maskin
 # skulle peka tjansten fel, sa de foljer varken med ut eller in.

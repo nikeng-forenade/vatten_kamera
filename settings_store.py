@@ -297,6 +297,38 @@ FIELDS: tuple[Field, ...] = (
     _field("MQTT_USER", "Anvandare", "MQTT"),
     _field("MQTT_PASSWORD", "Losenord", "MQTT", kind="secret", keep_if_empty=True),
     _field("MQTT_BASE_TOPIC", "Bas-topic", "MQTT"),
+    # --- Telegram ---------------------------------------------------------
+    # Notis nar en spolning ar klar, direkt fran tjansten - Home Assistant
+    # behovs inte. Token och chatt-id finns BARA i .env.
+    _field(
+        "TELEGRAM_ENABLED",
+        "Skicka notiser till Telegram",
+        "Telegram",
+        kind="bool",
+        default="true",
+        help="Av = inga notiser, aven om token och chatt finns",
+    ),
+    _field(
+        "TELEGRAM_BOT_TOKEN",
+        "Botens token",
+        "Telegram",
+        kind="secret",
+        keep_if_empty=True,
+        help="Fas av @BotFather i Telegram (/newbot)",
+    ),
+    _field(
+        "TELEGRAM_CHAT_ID",
+        "Chatt-id",
+        "Telegram",
+        help="Skriv /start till boten och tryck Testa Telegram - da visas id:t",
+    ),
+    _field(
+        "TELEGRAM_PHOTO",
+        "Skicka med bilden av displayen",
+        "Telegram",
+        kind="bool",
+        default="true",
+    ),
     # --- Tjansten --------------------------------------------------------
     _field("STATUS_PORT", "Port for detta granssnitt", "Tjansten", kind="int", minimum=0, maximum=65535, default="8099"),
     _field("STATUS_BIND", "Lyssna pa adress", "Tjansten", default="0.0.0.0"),

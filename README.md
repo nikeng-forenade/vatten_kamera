@@ -283,6 +283,9 @@ Glöm inte `DIGIT_COUNT` i `.env` om displayen har annat antal siffror än fyra.
 | `FLOW_EXTRA_S` | `20` | Hur länge körningen letar efter flödessidan innan den stannar |
 | `FLUSH_MIN_RISE` | `0.20` | Så stort måste värdehoppet vara för att räknas som en spolning |
 | `FLUSH_DEDUP_HOURS` | `6` | Så nära i tid är två fynd av samma spolning samma spolning |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | tom | Notis till Telegram när en spolning är klar (se *Notis i Telegram*) |
+| `TELEGRAM_ENABLED` | på om båda finns | Stäng av notiserna utan att ta bort token |
+| `TELEGRAM_PHOTO` | `true` | Skicka med bilden av displayen |
 | `PUBLISH_TO` | `auto` | `auto`, `mqtt`, `rest`, `bada` eller `av` |
 | `HA_BASE_URL`, `HA_TOKEN` | – | Home Assistant |
 | `HA_LIGHT_ENTITY` | tom | Lampan vid pumpen. **Tom = ingen lampstyrning** |
@@ -568,7 +571,8 @@ Under själva spolningen visar displayen en **annan sida**: ett streck i den and
 sifferpositionen (`3-40` i stället för ett värde, mätt 2026-11-07). Den sidan går inte att
 läsa som ett värde, och det är meningen — värdet finns inte förrän spolningen är klar.
 Körningen känner igen strecket och skriver *spolning pågår* i stället för att kalla det en
-misslyckad läsning. Värdet som redan står i gränssnittet och i Home Assistant står kvar.
+misslyckad läsning. Den slutar titta när strecket synts i sex bilder (~20 s): under en
+spolning visas aldrig 02:00, så annars skulle den titta hela `WINDOW_S`. Värdet som redan står i gränssnittet och i Home Assistant står kvar.
 
 Båda fynden bokförs i `spolningar.jsonl`, en rad per spolning:
 
@@ -587,6 +591,49 @@ Gränssnittet visar antalet i panelen **Spolningarna** (med tiden för varje), e
 **Spolning pågår** medan det håller på, och ett streck vid tidsaxeln i grafen. I Home
 Assistant finns `sensor.vatten_kamera_spolningar` och
 `binary_sensor.vatten_kamera_spolning`, och `/api/spolningar` svarar med hela listan.
+
+### Notis i Telegram när spolningen är klar
+
+Tjänsten kan skicka en notis till Telegram när en spolning är klar — direkt till Telegram,
+så Home Assistant behövs inte:
+
+```
+✅ Spolningen är klar — 02:07
+Kvar innan nästa: 1,85 l (var 0,12)
+Pågick ca 6 min
+Spolning nr 143 · 1 i dag
+```
+
+Med bilden av displayen, så att värdet går att se med egna ögon.
+
+**Så kommer du igång:**
+
+1. Skriv till **@BotFather** i Telegram, skicka `/newbot` och följ stegen. Du får en
+   *token* som ser ut som `123456789:AA…`.
+2. Öppna din nya bot i Telegram och skriv `/start` till den. Vill du ha notisen i en
+   grupp: lägg till boten i gruppen och skriv något där.
+3. I gränssnittet: **Inställningar → Telegram**, klistra in token och tryck **Spara**.
+4. Tryck **Testa Telegram**. Saknas chatt-id:t visar knappen de chattar som skrivit till
+   boten — fyll i id:t (en grupp har ett id som börjar med `-`), spara och tryck igen.
+   Kommer testnotisen fram är allt klart.
+
+**När räknas spolningen som klar?**
+
+| Spolningen hittades via | Klar när | Notisen visar |
+|---|---|---|
+| `sida` (strecket syntes) | första lästa värdet efter strecket | värdet efter och före, och ungefär hur länge den pågick |
+| `hopp` (värdet hoppade) | direkt — hoppet syns först efteråt | värdet efter och före, *upptäckt i efterhand* |
+
+Hur länge spolningen pågick räknas från första läsningen som såg strecket till första
+värdet efteråt, så den är ungefärlig: aldrig noggrannare än `EVERY_MINUTES`.
+
+Notisen skickas **en gång** per spolning. Raden i `spolningar.jsonl` får `klar`, `efter`,
+`fore`, `minuter` och `notis` (`skickad`, eller felet om den inte gick fram). En notis
+som inte gick fram — Telegram nere, nätet borta — provas igen vid nästa läsning, i upp till
+två timmar. Spolningar som bokfördes före version 0.31.0 får ingen notis i efterhand.
+
+Token är en hemlighet: den står bara i `.env`, visas aldrig i gränssnittet och tvättas bort
+ur feltexterna i loggen.
 
 ### Mätt mot displayen (2026-09-26)
 

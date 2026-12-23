@@ -16,6 +16,7 @@ och en enda HTML-fil.
     /api/test/camera      prova kameran
     /api/test/ha          prova Home Assistant
     /api/test/mqtt        prova MQTT-brokern
+    /api/test/telegram    skicka en testnotis till Telegram
     /api/restart          starta om tjansten (sa att andrade tider slar igenom)
     /api/log              sista raderna ur loggen
     /api/frames/<fil>     en bild fran en korning
@@ -310,6 +311,14 @@ def test_mqtt() -> dict[str, Any]:
     if not connected:
         return {"ok": False, "text": f"brokern {cfg.mqtt.host}:{cfg.mqtt.port} nekade anslutning"}
     return {"ok": True, "text": f"ansluten till {cfg.mqtt.host}:{cfg.mqtt.port} pa {elapsed:.0f} ms"}
+
+
+def test_telegram() -> dict[str, Any]:
+    """Skickar en testnotis till Telegram (eller visar chatt-id:t som saknas)."""
+    from config import load_config
+    from telegram_notis import testa
+
+    return testa(load_config().telegram)
 
 
 def camera_status() -> dict[str, Any]:
@@ -943,7 +952,7 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
                     log.exception("spolningslistan kraschade")
                     self._send_json({"ok": False, "text": f"kunde inte lasa spolningarna: {exc}"})
                 return
-            if path in {"/api/test/camera", "/api/test/ha", "/api/test/mqtt"}:
+            if path in {"/api/test/camera", "/api/test/ha", "/api/test/mqtt", "/api/test/telegram"}:
                 self._send_json(self._test(path.rsplit("/", 1)[-1]))
                 return
             if path == "/api/camera":
@@ -1155,6 +1164,8 @@ def _handler_factory(*, allow_read: bool, allow_restart: bool) -> type[BaseHTTPR
                     return test_camera()
                 if what == "ha":
                     return test_ha()
+                if what == "telegram":
+                    return test_telegram()
                 return test_mqtt()
             except Exception as exc:  # noqa: BLE001
                 log.exception("testet %s kraschade", what)
