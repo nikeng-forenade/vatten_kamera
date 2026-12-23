@@ -13,6 +13,33 @@ Nyast överst. Datum är svenska.
 
 ---
 
+## 0.33.0 — 2026-12-23
+
+**Nytt gränssnitt.**
+
+* **Varför**: allt låg i en lång sida med hopfällda paneler. Det viktiga — värdet, om
+  pumpen spolar, vad kameran ser — syntes inte direkt, och kalibreringen var gömd.
+* **Meny med fem vyer**: Översikt, Kalibrering, Anslutningar, Inställningar och Logg. Vyn
+  står i adressens #-del (`/#kalibrering`), så den går att bokmärka. På mobilen ligger
+  menyn överst.
+* **Översikt**: värdet stort, med en mätare mot det högsta värdet i historiken (= efter en
+  spolning). En gul banderoll när pumpen spolar, med hur länge den hållit på. Bilden från
+  senaste läsningen — under en spolning spolningssidan. Fyra statusrutor: kameran,
+  rutnätet, Home Assistant och läckagelarmet. Grafen har spolningarna som gula streck och
+  perioder från 6 timmar till 30 dygn. Spolningarna står i en tabell med före → efter,
+  hur länge den pågick och om den är klar.
+* **Kalibrering**: rutorna dras som förut. Nytt: en stapel per ruta för hur säkert den
+  läser, en varning när displayen ligger nära bildkanten (då räddar ingen
+  autokalibrering en ny rubbning), och vad autokalibreringen senast gjorde
+  (`notering` i `/api/calibration`).
+* **Kalibreringsvyn känner igen spolningssidan**: under en spolning stod det förut
+  "flytta rutan" fast rutorna satt rätt. Nu står det att displayen visar spolningssidan.
+* **Anslutningar**: Home Assistant med automationen för spolningsnotisen och en
+  kopieringsknapp, kameran med sina knappar, tjänsten, MQTT och Telegram direkt.
+* **Loggen** visar den senaste raden längst ned och följer med.
+
+---
+
 ## 0.32.0 — 2026-12-23
 
 **Notisen kan skickas från Home Assistant.**

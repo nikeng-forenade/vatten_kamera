@@ -570,6 +570,8 @@ def vy_runt(
 
 def las_med_rutorna(frames: list[Any], cal: Any) -> dict[str, Any]:
     """Vad rutnatet laser i bilderna, och vilken siffra som ar svagast."""
+    import spolningar
+
     from config import load_config
     from display_reader import read_image
 
@@ -615,6 +617,8 @@ def las_med_rutorna(frames: list[Any], cal: Any) -> dict[str, Any]:
     vardesida = bool(vald.digits) and vald.digits[0].blank
     if vardesida:
         sida = "varde"
+    elif spolningar.ar_spolning(vald):
+        sida = "spolning"
     elif vald.digits and len(tande) == len(vald.digits):
         sida = "tid"
     else:
@@ -625,6 +629,11 @@ def las_med_rutorna(frames: list[Any], cal: Any) -> dict[str, Any]:
         ok = False
     elif vardesida and vald.confidence > 0:
         text = f"rutorna laser {display} (konfidens {vald.confidence:.2f})"
+        ok = True
+    elif sida == "spolning":
+        # Under en spolning finns inget varde att visa - men att strecket syns
+        # sager att rutorna sitter ratt.
+        text = "displayen visar spolningssidan - rutorna sitter ratt, vardet kommer nar spolningen ar klar"
         ok = True
     elif sida == "tid" and svagast["konfidens"] >= 0.5:
         # Alla fyra siffrorna lases sakert, men sidan ar en tidssida - det finns
@@ -698,6 +707,7 @@ def kalibreringsvy(*, ta_nya: bool = False) -> dict[str, Any]:
                 "cell_boxes": [list(box) for box in cal.cell_boxes],
                 "digit_count": int(cal.digit_count or cfg.reader.digit_count or 4),
                 "kalibrering_saknas": bool(fel),
+                "notering": getattr(cal, "notes", "") or "",
                 "fel": fel,
                 "bild_url": "",
                 "lasning": {},
@@ -719,6 +729,9 @@ def kalibreringsvy(*, ta_nya: bool = False) -> dict[str, Any]:
         "digit_count": int(cal.digit_count or cfg.reader.digit_count or 4),
         "kalibrering_saknas": bool(fel),
         "fel": fel,
+        # Vem som gjorde rutnatet och nar, t.ex. "autokalibrerad 2026-12-23 13:55
+        # - rutnatet hade drivit 22 px". Granssnittet visar den.
+        "notering": getattr(cal, "notes", "") or "",
         "bild_url": f"/api/calibration/bild?t={int(tagen)}" if _BILD["jpeg"] else "",
         "lasning": las_med_rutorna(_BILD["frames"], cal),
         "text": f"bild tagen {datetime.fromtimestamp(tagen).strftime('%H:%M:%S')}"

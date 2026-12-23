@@ -7,328 +7,530 @@
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
-    --bg: #0f1117; --panel: #171a23; --panel2: #1e222d; --line: #2a2f3d;
-    --text: #e6e8ef; --dim: #8b90a3; --green: #22c55e; --red: #ef4444;
-    --amber: #f59e0b; --blue: #3b82f6;
+    --bg: #0b1117; --panel: #111a22; --panel2: #16212b; --panel3: #1c2a36; --line: #1f2c38;
+    --line2: #2a3a48; --text: #e7eef4; --text2: #a9b8c5; --dim: #8fa1b1; --accent: #4cc3f0;
+    --accent-ink: #06222e; --green: #3dd68c; --green-bg: #10261c; --green-ink: #7fe3b0;
+    --amber: #f5a524; --amber-bg: #221a0c; --amber-line: #5a4316; --amber-ink: #ffd08a;
+    --red: #ff6b6b; --red-bg: #2a1215; --grey: #5c6b78;
+    --mono: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+    --head: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
   }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-         background: var(--bg); color: var(--text); padding: 20px; line-height: 1.45; }
-  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-  header h1 { font-size: 1.35rem; font-weight: 600; }
-  header .dim { color: var(--dim); font-size: .85rem; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); }
-  .dot.on { background: var(--green); box-shadow: 0 0 0 0 rgba(34,197,94,.7); animation: pulse 2s infinite; }
-  .dot.off { background: var(--red); }
-  @keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
-  main { max-width: 1100px; margin: 0 auto; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .value-card { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-  .value { font-size: 3.6rem; font-weight: 700; letter-spacing: -2px; line-height: 1; }
-  .value span { font-size: 1.2rem; font-weight: 400; color: var(--dim); margin-left: 6px; }
-  .value.stale { color: var(--dim); }
-  .meta { color: var(--dim); font-size: .85rem; }
-  .meta b { color: var(--text); font-weight: 500; }
-  #bildLank { display: block; max-width: 420px; margin-left: auto; line-height: 0; }
-  #bild { display: block; max-height: 260px; max-width: 100%; border-radius: 8px;
-          border: 1px solid var(--line); cursor: zoom-in; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 16px; }
-  .card h3 { font-size: .95rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-  .card .state { font-size: .82rem; color: var(--dim); min-height: 2.6em; }
-  .card .state.ok { color: var(--green); }
-  .card .state.fel { color: var(--red); }
-  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-           padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: .85rem; }
-  button:hover { border-color: #3d4457; background: #232838; }
-  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 500; }
-  button.primary:hover { background: #2f6fe0; }
-  button:disabled { opacity: .5; cursor: default; }
-  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
-  #msg { font-size: .85rem; color: var(--dim); }
-  #msg.ok { color: var(--green); } #msg.fel { color: var(--red); }
-  /* Panelerna går att stänga: allt utom värdet är stängt när man kommer in. */
-  details.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-                  padding: 14px 18px; margin-bottom: 16px; }
-  summary.panel-titel { font-size: 1rem; font-weight: 600; cursor: pointer;
-                        list-style-position: inside; }
-  summary.panel-titel:hover { color: #fff; }
-  summary.panel-titel .dim { font-weight: 400; font-size: .82rem; margin-left: 6px; }
-  .panel-inne { margin-top: 14px; }
-  .group { margin-bottom: 18px; }
-  .group h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
-              color: var(--dim); margin-bottom: 10px; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-  .field label { display: block; font-size: .82rem; margin-bottom: 4px; }
-  .field input, .field select { width: 100%; background: var(--panel2); border: 1px solid var(--line);
-       color: var(--text); padding: 7px 9px; border-radius: 7px; font-size: .86rem; font-family: inherit; }
-  .field input:focus, .field select:focus { outline: none; border-color: var(--blue); }
-  .field input.bad { border-color: var(--red); }
-  .field .help { font-size: .74rem; color: var(--dim); margin-top: 3px; }
-  .field .fel { font-size: .74rem; color: var(--red); margin-top: 3px; }
-  .check { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
-  .check input { width: auto; }
-  pre#log { background: #0b0d12; border: 1px solid var(--line); border-radius: 8px; padding: 12px;
-            font-size: .74rem; color: #a7aec2; max-height: 320px; overflow: auto;
-            white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; }
-  .hint { font-size: .78rem; color: var(--dim); margin-top: 8px; }
-  .warn { color: #ffc266; }
+  html, body { background: var(--bg); }
+  body { font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text);
+         font-size: 15px; line-height: 1.5; }
+  a { color: #7fd4f5; text-decoration: none; } a:hover { color: #b5e7fa; }
+  code { background: var(--panel2); padding: 2px 6px; border-radius: 5px; font-size: .82rem; font-family: var(--mono); }
+  b { font-weight: 600; }
+  .skal { max-width: 1440px; margin: 0 auto; display: flex; flex-wrap: wrap; align-content: flex-start; min-height: 100vh; }
+  @media (min-width: 821px) { .skal { align-content: stretch; } }
 
-  /* Grafen: vardet over tid, och bilden bakom den punkt man klickar pa. */
-  .graf-rad { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-  .graf-vy { flex: 1 1 380px; min-width: 320px; }
-  #graf { width: 100%; height: 220px; display: block; }
-  #graf .rutnat { stroke: var(--line, #2a2f3a); stroke-width: 1; }
-  #graf .linje { fill: none; stroke: #4da3ff; stroke-width: 2; }
+  /* Menyn */
+  nav.meny { flex: 1 1 220px; max-width: 248px; padding: 26px 18px; display: flex; flex-direction: column;
+             gap: 26px; border-right: 1px solid #172230; }
+  .marke { display: flex; align-items: center; gap: 10px; font-family: var(--head); font-weight: 700; font-size: 19px; }
+  .lankar { display: flex; flex-direction: column; gap: 4px; }
+  .lankar a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; color: var(--text2); }
+  .lankar a:hover { background: #121d27; color: var(--text); }
+  .lankar a.aktiv { background: #14202b; color: var(--text); font-weight: 500; }
+  .lankar svg { flex: none; }
+  .lankar .bricka { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+  .tjanst { margin-top: auto; padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid #1c2935;
+            font-size: 13px; color: var(--text2); display: flex; flex-direction: column; gap: 6px; }
+  .tjanst .rad { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; }
+  .tjanst .ver { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .tjanst-knappar { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--grey); flex: none; }
+  .dot.on { background: var(--green); } .dot.off { background: var(--red); } .dot.amber { background: var(--amber); }
+  .dot.puls { animation: puls 2s infinite; }
+  @keyframes puls { 0% { box-shadow: 0 0 0 0 rgba(245,165,36,.55); } 70% { box-shadow: 0 0 0 10px rgba(245,165,36,0); } 100% { box-shadow: 0 0 0 0 rgba(245,165,36,0); } }
+  @media (prefers-reduced-motion: reduce) { .dot.puls { animation: none; } }
+  .live-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; color: var(--text2); }
+  .live-toggle input { accent-color: var(--green); width: 16px; height: 16px; }
+
+  main { flex: 999 1 560px; min-width: 0; padding: 26px 38px 56px; }
+  .vy { display: flex; flex-direction: column; gap: 20px; }
+  .vy[hidden] { display: none; }
+  .vy-huvud { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .vy-huvud > div:first-child { flex: 1 1 300px; }
+  h1 { font-family: var(--head); font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+  h2 { font-family: var(--head); font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .under { color: var(--dim); font-size: 14px; }
+  .etikett { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 500; }
+
+  /* Ytor */
+  .kort { background: var(--panel); border: 1px solid #1c2935; border-radius: 18px; padding: 24px;
+          display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .kort-huvud { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .rutnat2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1000px) { .rutnat2 { grid-template-columns: 1fr; } }
+  .rutnat4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .bred { grid-column: 1 / -1; }
+
+  /* Knappar */
+  button, .knapp { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2);
+           background: var(--panel2); color: var(--text); font: 500 14px Inter, 'Segoe UI', sans-serif; cursor: pointer;
+           display: inline-flex; align-items: center; gap: 8px; }
+  button:hover { background: #1d2a36; border-color: #3a4c5c; }
+  button.primar { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; min-height: 44px; padding: 0 20px; }
+  button.primar:hover { background: #6fd0f4; }
+  button.liten { min-height: 34px; padding: 0 12px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .knappar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; color: var(--text2); }
+  .pill b { color: var(--text); font-family: var(--mono); font-weight: 600; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px;
+          background: var(--panel3); color: #b4c2ce; white-space: nowrap; }
+  .chip.amber { background: #2a2110; color: var(--amber-ink); }
+  .chip.gron { background: var(--green-bg); color: var(--green-ink); }
+  .chip.rod { background: var(--red-bg); color: #ffb3b3; }
+  #msg { font-size: 14px; color: var(--text2); }
+  .ok { color: var(--green-ink); } .fel { color: #ff9c9c; }
+
+  /* Banderoller */
+  .banderoll { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 20px; border-radius: 16px;
+               background: var(--amber-bg); border: 1px solid var(--amber-line); color: #e9d2ac; font-size: 14px; }
+  .banderoll[hidden] { display: none; }
+  .banderoll .text { flex: 1 1 340px; }
+  .banderoll .rubrik { font-family: var(--head); font-weight: 600; font-size: 17px; color: var(--amber-ink); }
+  .banderoll .stor { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--amber-ink); }
+  .banderoll.rod { background: var(--red-bg); border-color: #5a2a2e; color: #f3c9c9; }
+  .banderoll.rod .rubrik { color: #ffb3b3; }
+  .banderoll img { display: block; max-height: 120px; border-radius: 8px; border: 1px solid var(--amber-line); }
+
+  /* Vardet */
+  .varde-rad { display: flex; align-items: baseline; gap: 10px; }
+  #value { font-family: var(--mono); font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+  #value.stale { color: var(--dim); }
+  #enhet { font-size: 22px; color: var(--dim); }
+  .matare { height: 10px; border-radius: 999px; background: #1a2733; overflow: hidden; }
+  .matare > div { height: 100%; background: var(--accent); border-radius: 999px; width: 0; transition: width .4s; }
+  .matare-text { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-top: 8px; gap: 10px; }
+  #valueMeta { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--text2); }
+  #valueMeta b { color: var(--text); font-weight: 500; }
+  #valueVarning { font-size: 13px; color: var(--amber-ink); }
+  .bildruta { background: #050708; border-radius: 12px; min-height: 160px; display: flex; align-items: center;
+              justify-content: center; overflow: hidden; }
+  .bildruta img { display: block; max-width: 100%; max-height: 240px; cursor: zoom-in; }
+  .bildruta .tom { color: var(--dim); font-size: 14px; padding: 30px; text-align: center; }
+
+  /* Statusrutor */
+  .ruta { padding: 16px 18px; border-radius: 14px; background: var(--panel); border: 1px solid #1c2935; color: var(--text);
+          display: flex; flex-direction: column; gap: 4px; }
+  a.ruta:hover { border-color: #2c3e4e; color: var(--text); }
+  .ruta .namn { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .ruta .info { font-size: 13px; color: var(--text2); }
+
+  /* Grafen */
+  .segment { display: flex; padding: 4px; border-radius: 999px; background: var(--bg); border: 1px solid #1c2935; }
+  .segment button { min-height: 34px; border: none; background: transparent; color: var(--text2); font-size: 13px; padding: 0 14px; }
+  .segment button.vald { background: var(--panel3); color: var(--text); }
+  .graf-rad { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .graf-vy { flex: 1 1 420px; min-width: 0; }
+  #graf { width: 100%; height: 250px; display: block; }
+  #graf .rutnat { stroke: var(--line); stroke-width: 1; }
+  #graf .linje { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+  #graf .yta { fill: var(--accent); fill-opacity: .07; stroke: none; }
   #graf .linje.flode { stroke: #7aa7d9; stroke-width: 1.2; stroke-dasharray: 4 3; opacity: .85; }
-  #graf .punkt { fill: #4da3ff; cursor: pointer; }
-  #graf .punkt:hover { fill: #ffd166; }
-  #graf .vald { fill: #ffd166; stroke: #fff; stroke-width: 1.5; }
-  #graf .misslyckad { fill: #7a4a4a; }
-  #graf .spolstreck { stroke: #ffb347; stroke-width: 2; }
-  #graf text { fill: var(--dim); font-size: 11px; }
-  .graf-fot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-  .graf-fot select { padding: 4px 8px; }
-  .graf-bild { flex: 0 1 320px; margin: 0; }
-  .graf-bild img { width: 100%; border-radius: 8px; border: 1px solid #2a2f3a; }
-  .graf-bild figcaption { font-size: .78rem; color: var(--dim); margin-top: 6px; }
+  #graf .punkt { fill: var(--accent); cursor: pointer; opacity: 0; }
+  #graf .punkt:hover, #graf .punkt.vald { opacity: 1; }
+  #graf .punkt.vald { fill: #ffd166; stroke: #fff; stroke-width: 1.5; }
+  #graf .misslyckad { fill: #a05a5a; opacity: .9; }
+  #graf .spolning { stroke: var(--amber); stroke-width: 2; }
+  #graf text { fill: var(--dim); font-size: 11px; font-family: var(--mono); }
+  .forklaring { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--text2); }
+  .forklaring span { display: inline-flex; align-items: center; gap: 8px; }
+  .graf-bild { flex: 0 1 300px; }
+  .graf-bild[hidden] { display: none; }
+  .graf-bild img { width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  .graf-bild figcaption { font-size: 13px; color: var(--text2); margin-top: 6px; }
 
-  /* Kamerans lage och dess knappar. */
-  .kamera-lage { font-size: .8rem; color: var(--dim); margin-top: 8px; line-height: 1.5; }
-  .kamera-lage b { color: var(--text, #e6e6e6); }
-  .kamera-knappar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .kamera-knappar button { font-size: .78rem; padding: 5px 9px; }
-  .live-toggle { display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--dim);
-                 margin-left: auto; cursor: pointer; user-select: none; }
-  .live-toggle input { accent-color: var(--green); }
-  .live-toggle input:disabled + span { opacity: .5; }
+  /* Tabellen */
+  .tabell-ruta { overflow-x: auto; }
+  .t { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .t th, .t td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+  .t thead th { font-weight: 500; color: var(--dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .t tbody th { font-weight: 500; }
+  .t tbody tr:last-child td, .t tbody tr:last-child th { border-bottom: none; }
+  .t .tal { font-family: var(--mono); }
 
-  /* Kalibreringen: bilden av displayen med en ruta per siffra, dragbara. */
-  .kal-rad { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
-  .kal-vy { position: relative; flex: 1 1 520px; min-width: 260px; line-height: 0;
-            border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
-            background: #0b0d12; touch-action: none; }
+  /* Kalibreringen */
+  .kal-vy { position: relative; line-height: 0; border-radius: 12px; overflow: hidden; background: #050708; touch-action: none; }
   .kal-vy canvas { display: block; width: 100%; height: auto; }
-  .kal-ruta { position: absolute; border: 1px solid var(--blue); border-radius: 2px;
-              background: rgba(59,130,246,.10); cursor: grab; }
-  .kal-ruta.svag { border-color: var(--amber); background: rgba(245,158,11,.12); }
-  .kal-ruta.fel { border-color: var(--red); background: rgba(239,68,68,.14); }
+  .kal-ruta { position: absolute; border: 2px solid var(--green); border-radius: 4px; background: rgba(61,214,140,.06); cursor: grab; }
+  .kal-ruta.svag { border-color: var(--amber); background: rgba(245,165,36,.10); }
+  .kal-ruta.fel { border-color: var(--red); background: rgba(255,107,107,.12); }
   .kal-ruta:focus { outline: 2px solid #fff; outline-offset: 1px; }
-  .kal-roi { position: absolute; border: 1px dashed #6b7280; pointer-events: none; }
-  .kal-sida { flex: 0 1 300px; min-width: 240px; }
-  .kal-varde { font-size: 2.1rem; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+  .kal-roi { position: absolute; border: 1px dashed #4a5b6a; pointer-events: none; }
+  .kal-varde { font-family: var(--mono); font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
   .kal-varde.stale { color: var(--dim); }
-  .kal-siffror { font-size: .82rem; color: var(--dim); margin-top: 6px; line-height: 1.7; }
-  .kal-siffror b { color: var(--text); font-weight: 500; }
-  code { background: var(--panel2); padding: 2px 6px; border-radius: 5px; font-size: .8rem; }
+  .siffra-rad { display: flex; align-items: center; gap: 14px; }
+  .siffra-rad .tecken { width: 28px; font-family: var(--mono); font-size: 22px; font-weight: 700; text-align: center; }
+  .siffra-rad .stapel { flex: 1; height: 8px; border-radius: 999px; background: #1a2733; overflow: hidden; }
+  .siffra-rad .stapel > div { height: 100%; border-radius: 999px; background: var(--green); }
+  .siffra-rad .stapel > div.svag { background: var(--amber); } .siffra-rad .stapel > div.fel { background: var(--red); }
+  .siffra-rad .namn { width: 130px; font-size: 13px; color: var(--text2); }
+  .hint { font-size: 13px; color: var(--dim); }
+  .kamera-lage { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .kamera-lage b { color: var(--text); font-weight: 500; }
 
-  /* Spolningarna: en rad per bokford spolning. */
-  .spol-lista { display: flex; flex-direction: column; font-size: .84rem; }
-  .spol-rad { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .spol-rad:last-child { border-bottom: none; }
-  .spol-rad .tid { min-width: 160px; color: var(--text); }
-  .spol-rad .dim { color: var(--dim); }
+  /* Anslutningar */
+  .anslutning-huvud { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .anslutning-huvud h2 { flex: 1 1 auto; }
+  .state { font-size: 14px; color: var(--text2); min-height: 1.5em; }
+  .state.ok { color: var(--green-ink); } .state.fel { color: #ff9c9c; }
+  pre.kod { padding: 16px; border-radius: 12px; background: #070b0f; border: 1px solid #1c2935;
+            font: 500 13px/1.6 var(--mono); color: #c9d6e1; white-space: pre-wrap; overflow-x: auto; }
+  .handelse { padding: 14px 16px; border-radius: 12px; background: #0f1a22; border: 1px solid #1c2935; font-size: 14px; white-space: pre-line; }
+
+  /* Installningar */
+  .group { margin-bottom: 8px; padding: 22px 24px; background: var(--panel); border: 1px solid #1c2935; border-radius: 18px; }
+  .group h4 { font-family: var(--head); font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; }
+  #form { display: flex; flex-direction: column; gap: 14px; }
+  .field label { display: block; font-size: 13px; margin-bottom: 5px; color: var(--text2); }
+  .field input, .field select { width: 100%; min-height: 40px; background: var(--bg); border: 1px solid var(--line2);
+       color: var(--text); padding: 8px 11px; border-radius: 10px; font-size: 14px; font-family: inherit; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .field input.bad { border-color: var(--red); }
+  .field .help { font-size: 12.5px; color: var(--dim); margin-top: 4px; }
+  .field .fel { font-size: 12.5px; color: #ff9c9c; margin-top: 4px; }
+  .check { display: flex; align-items: center; gap: 10px; padding-top: 24px; }
+  .check input { width: 18px !important; min-height: 0 !important; height: 18px; accent-color: var(--accent); }
+  .check label { margin: 0 !important; color: var(--text) !important; font-size: 14px !important; }
+  .spara-rad { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+               padding: 14px 18px; border-radius: 14px; background: rgba(17,26,34,.96); border: 1px solid #1c2935; }
+
+  pre#log { background: #070b0f; border: 1px solid #1c2935; border-radius: 12px; padding: 16px; font-size: 12.5px;
+            color: #a7aec2; max-height: 70vh; overflow: auto; white-space: pre-wrap; font-family: var(--mono); line-height: 1.55; }
+
+  @media (max-width: 820px) {
+    nav.meny { max-width: none; flex-basis: 100%; border-right: none; border-bottom: 1px solid #172230; padding: 16px; gap: 14px; }
+    .lankar { flex-direction: row; flex-wrap: wrap; }
+    .tjanst { margin-top: 0; }
+    .lankar a { padding: 9px 12px; }
+    main { padding: 20px 16px 48px; }
+    #value { font-size: 64px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>💧 Vattenkamera</h1>
-    <span class="dot" id="pulse"></span>
-    <span class="dim" id="live">ansluter…</span>
-    <span class="dim" id="ver"></span>
-    <label class="live-toggle" title="Uppdatera sidan automatiskt">
-      <input type="checkbox" id="liveToggle" checked> Live
-    </label>
-    <button id="refresh">Uppdatera</button>
-  </header>
+<div class="skal">
 
-  <div class="card value-card">
-    <div>
-      <div class="value" id="value">–</div>
-      <div class="meta" id="valueMeta">ingen läsning än</div>
-      <p class="hint warn" id="valueVarning" hidden></p>
+<nav class="meny" aria-label="Huvudmeny">
+  <div class="marke">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4cc3f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5s-6.5 7.2-6.5 11.6a6.5 6.5 0 0 0 13 0C18.5 9.7 12 2.5 12 2.5z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></svg>
+    Vattenkamera
+  </div>
+  <div class="lankar">
+    <a href="#oversikt" data-vy="oversikt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Översikt<span class="bricka" id="brickaOversikt" hidden></span></a>
+    <a href="#kalibrering" data-vy="kalibrering"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Kalibrering<span class="bricka" id="brickaKal" hidden></span></a>
+    <a href="#anslutningar" data-vy="anslutningar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 7H6a4 4 0 0 0 0 8h3M15 7h3a4 4 0 0 1 0 8h-3M8 11h8"/></svg>Anslutningar</a>
+    <a href="#installningar" data-vy="installningar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Inställningar</a>
+    <a href="#logg" data-vy="logg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h3"/></svg>Logg</a>
+  </div>
+  <div class="tjanst">
+    <div class="rad"><span class="dot" id="pulse"></span><span id="live">ansluter…</span></div>
+    <div id="lageText">…</div>
+    <div class="ver" id="ver"></div>
+    <div class="tjanst-knappar">
+      <label class="live-toggle" title="Uppdatera sidan automatiskt"><input type="checkbox" id="liveToggle" checked> Live</label>
+      <button class="liten" id="refresh" type="button">Uppdatera</button>
     </div>
-    <a id="bildLank" hidden target="_blank" rel="noopener" title="Öppna bevisbilden i full storlek">
-      <img id="bild" hidden alt="Bevisbild från senaste avläsningen – klicka för full storlek">
-    </a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================ Oversikt ============================ -->
+<section class="vy" id="vy-oversikt" aria-labelledby="h-oversikt">
+  <div class="vy-huvud">
+    <div>
+      <h1 id="h-oversikt">Översikt</h1>
+      <div class="under" id="uppdaterad">Avhärdaren i källaren</div>
+    </div>
+    <div class="knappar">
+      <div class="pill" id="nastaPill">Nästa läsning <b>–</b></div>
+      <button class="primar" id="run" type="button">Läs nu</button>
+    </div>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <div class="banderoll rod" id="daemonVarning" hidden>
+    <div class="text"><div class="rubrik">Ingen automatisk läsning är igång</div>
+    Det här är bara gränssnittet. Starta tjänsten (<code>main.py daemon</code>, eller systemd-tjänsten
+    <code>vatten-kamera</code>) så läser den enligt läsläget.</div>
+  </div>
+  <div class="banderoll rod" id="kalibreringVarning" hidden>
+    <div class="text"><div class="rubrik">Kalibreringen saknas</div>
+    Tjänsten kan inte läsa displayen förrän den finns. Gå till <a href="#kalibrering">Kalibrering</a> och tryck
+    <b>Mät automatiskt</b> — nästa läsning använder rutnätet, ingen omstart behövs.</div>
+  </div>
+  <div class="banderoll" id="spolningVarning" hidden>
+    <span class="dot amber puls" style="width:12px;height:12px"></span>
+    <div class="text"><div class="rubrik">Spolning pågår</div><span id="spolningText"></span></div>
+    <div class="stor" id="spolningTid"></div>
+  </div>
+  <div class="banderoll rod" id="lackageVarning" hidden>
+    <div class="text"><div class="rubrik">Flöde hela tiden</div><span id="lackageText"></span></div>
   </div>
 
-  <details class="panel" id="panelGraf">
-    <summary class="panel-titel">Värdets utveckling <span class="dim" id="grafInfo"></span></summary>
-    <div class="panel-inne">
+  <div class="rutnat2">
+    <section class="kort" aria-label="Värdet">
+      <div class="etikett">Liter kvar innan spolning</div>
+      <div class="varde-rad"><div id="value" class="stale">–</div><div id="enhet"></div></div>
+      <div>
+        <div class="matare" aria-hidden="true"><div id="fyllnad"></div></div>
+        <div class="matare-text"><span id="fyllnadText"></span><span id="fullText"></span></div>
+      </div>
+      <div id="valueMeta">ingen läsning än</div>
+      <div id="valueVarning" hidden></div>
+    </section>
+    <section class="kort" aria-label="Vad kameran ser">
+      <div class="kort-huvud"><div class="etikett">Kameran ser</div><span class="chip" id="sidaChip" hidden></span></div>
+      <a class="bildruta" id="bildLank" target="_blank" rel="noopener" title="Öppna bilden i full storlek">
+        <img id="bild" hidden alt="Bevisbilden från senaste avläsningen">
+        <span class="tom" id="bildTom">Ingen bild än</span>
+      </a>
+      <div class="hint" id="bildText"></div>
+    </section>
+  </div>
+
+  <div class="rutnat4">
+    <a class="ruta" href="#anslutningar"><div class="namn"><span class="dot" id="dotKamera"></span>Kameran</div><div class="info" id="infoKamera">hämtar…</div></a>
+    <a class="ruta" href="#kalibrering"><div class="namn"><span class="dot" id="dotRutnat"></span>Rutnätet</div><div class="info" id="infoRutnat">hämtar…</div></a>
+    <a class="ruta" href="#anslutningar"><div class="namn"><span class="dot" id="dotPublicering"></span>Home Assistant</div><div class="info" id="infoPublicering">hämtar…</div></a>
+    <div class="ruta"><div class="namn"><span class="dot" id="dotLackage"></span>Läckagelarm</div><div class="info" id="infoLackage">hämtar…</div></div>
+  </div>
+
+  <section class="kort" aria-labelledby="h-graf">
+    <div class="kort-huvud">
+      <h2 id="h-graf">Värdets utveckling <span class="hint" id="grafInfo"></span></h2>
+      <div class="segment" role="group" aria-label="Period">
+        <button type="button" data-timmar="6">6 h</button>
+        <button type="button" data-timmar="24">24 h</button>
+        <button type="button" data-timmar="168" class="vald">7 dygn</button>
+        <button type="button" data-timmar="720">30 dygn</button>
+      </div>
+    </div>
     <div class="graf-rad">
       <div class="graf-vy">
-        <svg id="graf" viewBox="0 0 800 220" preserveAspectRatio="none" role="img"
-             aria-label="Värdet över tid"></svg>
-        <div class="graf-fot">
-          <select id="grafPeriod" title="Hur långt bakåt grafen visar">
-            <option value="6">6 timmar</option>
-            <option value="24" selected>24 timmar</option>
-            <option value="168">7 dygn</option>
-            <option value="720">30 dygn</option>
-          </select>
-          <span class="hint">Klicka på en punkt för att se bilden den lästes ur.</span>
+        <svg id="graf" viewBox="0 0 800 250" preserveAspectRatio="none" role="img" aria-label="Värdet över tid"></svg>
+        <div class="forklaring">
+          <span><span style="width:18px;height:3px;background:#4cc3f0;border-radius:2px"></span>Liter kvar</span>
+          <span><span style="width:18px;height:0;border-top:2px dashed #7aa7d9"></span>Flöde</span>
+          <span><span style="width:3px;height:14px;background:#f5a524"></span>Spolning</span>
+          <span>Klicka i grafen för bilden bakom en läsning</span>
         </div>
       </div>
-      <figure class="graf-bild">
-        <img id="grafBild" hidden alt="Bilden bakom den valda punkten">
-        <figcaption id="grafText">Ingen punkt vald.</figcaption>
+      <figure class="graf-bild" id="grafFigur" hidden>
+        <img id="grafBild" hidden alt="Bilden bakom den valda läsningen">
+        <figcaption id="grafText">Ingen läsning vald.</figcaption>
       </figure>
     </div>
-    </div>
-  </details>
+  </section>
 
-  <details class="panel" id="panelSpolningar">
-    <summary class="panel-titel">Spolningarna <span class="dim" id="spolInfo">hämtar…</span></summary>
-    <div class="panel-inne">
-      <p class="hint" style="margin:0 0 10px">
-        Värdet på displayen är <b>liter kvar innan spolning</b>. Det räknar ner när vatten tas
-        ut och hoppar upp igen när pumpen har spolat — hoppet är en spolning, och det syns i
-        efterhand även om tjänsten inte tittade just då. Under själva spolningen visar
-        displayen ett streck i stället för värdet; då står <b>Spolning pågår</b> ovanför värdet.
-      </p>
-      <div class="spol-lista" id="spolLista">hämtar…</div>
+  <section class="kort" aria-labelledby="h-spol">
+    <div class="kort-huvud">
+      <h2 id="h-spol">Spolningarna</h2>
+      <div class="under" id="spolInfo">hämtar…</div>
     </div>
-  </details>
+    <div class="tabell-ruta">
+      <table class="t">
+        <thead><tr><th scope="col" style="width:26%">När</th><th scope="col" style="width:20%">Syntes som</th><th scope="col" style="width:20%">Före → efter</th><th scope="col" style="width:14%">Pågick</th><th scope="col" style="width:20%">Status</th></tr></thead>
+        <tbody id="spolLista"><tr><td colspan="5">hämtar…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="hint">Värdet är <b>liter kvar innan spolning</b>. Det räknar ner när vatten tas ut och hoppar upp när
+      pumpen har spolat. Under spolningen visar displayen ett streck i stället för värdet.</p>
+  </section>
+</section>
 
-  <details class="panel" id="panelKal">
-    <summary class="panel-titel">🎯 Rutan som ser siffrorna <span class="dim" id="kalInfo"></span></summary>
-    <div class="panel-inne">
-    <p class="hint" style="margin:0 0 12px">
-      Displayen visar en siffra per ruta. <b>Dra i en ruta</b> tills den sitter över siffran
-      (markera den och använd piltangenterna för finjustering, skift + piltangent tar tio steg),
-      och tryck <b>Spara &amp; läs</b>. Grönt = säker läsning, gult = osäker, rött = går inte att
-      läsa. Rubbas kameran (t.ex. när saltet fylls på) är det här man rättar till den.
-    </p>
-    <div class="kal-rad">
+<!-- ============================ Kalibrering ============================ -->
+<section class="vy" id="vy-kalibrering" hidden aria-labelledby="h-kal">
+  <div class="vy-huvud">
+    <div>
+      <h1 id="h-kal">Kalibrering</h1>
+      <div class="under">Var rutorna sitter, hur säkert de läser och vad autokalibreringen har gjort <span id="kalInfo"></span></div>
+    </div>
+    <span class="chip" id="kalStatus" style="font-size:14px;padding:8px 14px">hämtar…</span>
+  </div>
+
+  <div class="banderoll" id="kantVarning" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f5a524" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.5"/></svg>
+    <div class="text" id="kantText"></div>
+  </div>
+
+  <div class="rutnat2">
+    <section class="kort bred" aria-labelledby="h-rutor">
+      <div class="kort-huvud">
+        <h2 id="h-rutor">Rutorna</h2>
+        <label class="live-toggle"><input type="checkbox" id="kalAlla" checked> Flytta alla fyra samtidigt</label>
+      </div>
       <div class="kal-vy" id="kalVy">
         <canvas id="kalDuk" width="800" height="300"></canvas>
         <div id="kalRutor"></div>
       </div>
-      <div class="kal-sida">
-        <div class="kal-varde stale" id="kalVarde">–</div>
-        <div class="kal-siffror" id="kalSiffror">hämtar…</div>
-        <div class="kamera-knappar">
-          <button id="kalNy">Ny bild</button>
-          <button id="kalMat">Mät automatiskt</button>
-          <button class="primary" id="kalSpara">Spara &amp; läs</button>
-          <button id="kalAngra">Ångra</button>
-        </div>
-        <label class="live-toggle" style="margin:10px 0 0">
-          <input type="checkbox" id="kalAlla" checked> Flytta alla fyra samtidigt
-        </label>
-        <div class="hint" id="kalText">…</div>
+      <div class="knappar">
+        <button id="kalNy" type="button">Ny bild</button>
+        <button id="kalMat" type="button">Mät automatiskt</button>
+        <button id="kalAngra" type="button">Ångra ändringarna</button>
+        <button class="primar" id="kalSpara" type="button">Spara och läs</button>
+      </div>
+      <div class="hint" id="kalText">…</div>
+      <p class="hint"><b>Dra i en ruta</b> tills den sitter över siffran (markera den och använd piltangenterna för
+        finjustering, skift + piltangent tar tio steg). Grönt = säker läsning, gult = osäker, rött = går inte att läsa.</p>
+    </section>
+
+    <section class="kort" aria-labelledby="h-sakert">
+      <h2 id="h-sakert">Hur säkert varje ruta läser</h2>
+      <div class="kort-huvud"><div class="kal-varde stale" id="kalVarde">–</div><span class="chip" id="kalSida" hidden></span></div>
+      <div id="kalSiffror" style="display:flex;flex-direction:column;gap:12px">hämtar…</div>
+    </section>
+
+    <section class="kort" aria-labelledby="h-auto">
+      <h2 id="h-auto">Autokalibreringen</h2>
+      <div class="state" id="kalNotering">hämtar…</div>
+      <p class="hint">Missar en läsning mäts rutnätet om i läsningens egna bilder. Det nya sparas bara om det
+        hittar <b>02:00 och värdet</b> — eller, under en spolning, <b>spolningssidan</b>. Annars behålls det gamla.</p>
+      <p class="hint">Har kameran flyttat sig så långt att siffrorna hamnat utanför utsnittet räcker det inte: då
+        flyttar du rutorna här och trycker <b>Spara och läs</b>.</p>
+    </section>
+  </div>
+</section>
+
+<!-- ============================ Anslutningar ============================ -->
+<section class="vy" id="vy-anslutningar" hidden aria-labelledby="h-ansl">
+  <div class="vy-huvud">
+    <div>
+      <h1 id="h-ansl">Anslutningar och notiser</h1>
+      <div class="under">Allt som tjänsten pratar med, med en testknapp vid varje</div>
+    </div>
+  </div>
+
+  <section class="kort" aria-labelledby="h-ha">
+    <div class="anslutning-huvud">
+      <h2 id="h-ha">Home Assistant</h2>
+      <button type="button" data-test="ha">Testa</button>
+    </div>
+    <div class="state" id="state-ha">inte testad</div>
+    <div class="hint" id="integrationHint"></div>
+    <div class="rutnat2">
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="etikett">Notis när spolningen är klar</div>
+        <p class="hint" style="color:var(--text2)">HACS-integrationen skickar händelsen
+          <code>vatten_kamera_spolning_klar</code> när en spolning blir klar. Lägg in automationen till höger, så skickar
+          Home Assistant notisen med den Telegram-tjänst du redan har.</p>
+        <div class="etikett" style="margin-top:6px">Så här ser notisen ut</div>
+        <div class="handelse" id="notisExempel">✅ Spolningen är klar — 14:37
+Kvar innan nästa: 1,19 l (var 0,00)
+Pågick ca 42 min
+Spolning nr 14 · 1 i dag</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="kort-huvud"><div class="etikett">Automation</div><button class="liten" type="button" id="kopiera">Kopiera</button></div>
+        <pre class="kod" id="automation">alias: Spolningen är klar
+triggers:
+  - trigger: event
+    event_type: vatten_kamera_spolning_klar
+actions:
+  - action: telegram_bot.send_photo
+    data:
+      url: "{{ trigger.event.data.bild_url }}"
+      caption: "{{ trigger.event.data.text }}"</pre>
       </div>
     </div>
-    </div>
-  </details>
+  </section>
 
-  <details class="panel" id="panelStatus">
-    <summary class="panel-titel">Status och tester <span class="dim">kameran, Home Assistant, MQTT, tjänsten</span></summary>
-    <div class="panel-inne">
-  <div class="grid">
-    <div class="card">
-      <h3>📷 Kameran</h3>
+  <div class="rutnat2">
+    <section class="kort" aria-labelledby="h-kamera">
+      <div class="anslutning-huvud"><h2 id="h-kamera">Kameran</h2><button type="button" data-test="camera">Testa</button></div>
       <div class="state" id="state-camera">inte testad</div>
       <div class="kamera-lage" id="kameraLage">hämtar kamerans läge…</div>
-      <div class="kamera-knappar">
-        <button data-camera="lasning" title="Lägger på den sparade läsprofilen">Dagsläge för läsning</button>
-        <button data-camera="natt" title="Kamerans eget nattläge">Nattläge</button>
-        <button data-camera="spara_profil" title="Sparar kamerans nuvarande läge som läsprofil">Spara som läsprofil</button>
-        <button data-camera="rensa_profil">Töm läsprofilen</button>
-        <button data-camera="backa_upp" title="Sparar kamerans utgångsläge (skrivs aldrig över)">Backa upp</button>
-        <button data-camera="aterstall" title="Lägger tillbaka utgångsläget">Återställ</button>
-        <button data-camera="las_om">Läs om</button>
+      <div class="knappar">
+        <button class="liten" type="button" data-camera="lasning" title="Lägger på den sparade läsprofilen">Dagsläge för läsning</button>
+        <button class="liten" type="button" data-camera="natt" title="Kamerans eget nattläge">Nattläge</button>
+        <button class="liten" type="button" data-camera="spara_profil" title="Sparar kamerans nuvarande läge som läsprofil">Spara som läsprofil</button>
+        <button class="liten" type="button" data-camera="rensa_profil">Töm läsprofilen</button>
+        <button class="liten" type="button" data-camera="backa_upp" title="Sparar kamerans utgångsläge (skrivs aldrig över)">Backa upp</button>
+        <button class="liten" type="button" data-camera="aterstall" title="Lägger tillbaka utgångsläget">Återställ</button>
+        <button class="liten" type="button" data-camera="las_om">Läs om</button>
       </div>
       <div class="hint" id="kameraText"></div>
-      <button data-test="camera">Testa kameran</button>
-    </div>
-    <div class="card">
-      <h3>🏠 Home Assistant</h3>
-      <div class="state" id="state-ha">inte testad</div>
-      <button data-test="ha">Testa Home Assistant</button>
-    </div>
-    <div class="card">
-      <h3>📡 MQTT</h3>
-      <div class="state" id="state-mqtt">inte testad</div>
-      <button data-test="mqtt">Testa MQTT</button>
-    </div>
-    <div class="card">
-      <h3>✈️ Telegram</h3>
-      <div class="state" id="state-telegram">inte testad</div>
-      <p class="hint" style="margin-top:8px">Notis när en spolning är klar. Token och chatt-id fylls i under Inställningar → Telegram.</p>
-      <button data-test="telegram">Testa Telegram</button>
-    </div>
-    <div class="card">
-      <h3>⏱️ Tjänsten</h3>
+    </section>
+
+    <section class="kort" aria-labelledby="h-tjanst">
+      <div class="anslutning-huvud"><h2 id="h-tjanst">Tjänsten</h2><button type="button" id="restart">Starta om</button></div>
       <div class="state" id="state-service">…</div>
-      <p class="hint" id="modeText" style="margin-top:8px"></p>
+      <p class="hint" id="modeText"></p>
+    </section>
+
+    <section class="kort" aria-labelledby="h-mqtt">
+      <div class="anslutning-huvud"><h2 id="h-mqtt">MQTT</h2><button type="button" data-test="mqtt">Testa</button></div>
+      <div class="state" id="state-mqtt">inte testad</div>
+      <p class="hint">Behövs inte när HACS-integrationen används. Ställs in under <a href="#installningar">Inställningar → MQTT</a>.</p>
+    </section>
+
+    <section class="kort" aria-labelledby="h-telegram">
+      <div class="anslutning-huvud"><h2 id="h-telegram">Telegram direkt</h2><button type="button" data-test="telegram">Testa</button></div>
+      <div class="state" id="state-telegram">inte testad</div>
+      <p class="hint">Bara för den som inte har Home Assistant: tjänsten skickar då notisen själv med en egen bot.
+        Token och chatt-id fylls i under <a href="#installningar">Inställningar → Telegram</a>.</p>
+    </section>
+  </div>
+</section>
+
+<!-- ============================ Installningar ============================ -->
+<section class="vy" id="vy-installningar" hidden aria-labelledby="h-inst">
+  <div class="vy-huvud">
+    <div>
+      <h1 id="h-inst">Inställningar</h1>
+      <div class="under">Sparas i <code>.env</code> — samma fil som kommandoraden använder. Ändringarna gäller från nästa
+        läsning; bara gränssnittets port och av/på-knappar kräver omstart.</div>
     </div>
   </div>
-    </div>
-  </details>
-
-  <div class="actions">
-    <button class="primary" id="run">Läs nu</button>
-    <button id="restart">Starta om tjänsten</button>
-    <span id="msg"></span>
+  <form id="form" onsubmit="return false"></form>
+  <div class="spara-rad">
+    <button class="primar" id="save" type="button">Spara</button>
+    <span id="saveMsg" class="hint"></span>
   </div>
-  <p class="hint warn" id="daemonVarning" hidden>
-    Ingen automatisk läsning är igång — det här är bara gränssnittet. Starta tjänsten
-    (<code>main.py daemon</code>, eller systemd-tjänsten <code>vatten-kamera</code>) så läser den
-    enligt läsläget.
-  </p>
-  <p class="hint warn" id="lackageVarning" hidden>
-    <b>Flöde hela tiden</b> — <span id="lackageText"></span>
-  </p>
-  <p class="hint warn" id="spolningVarning" hidden>
-    <b>Spolning pågår</b> — <span id="spolningText"></span>
-  </p>
-  <p class="hint warn" id="kalibreringVarning" hidden>
-    <b>Kalibreringen saknas</b> — tjänsten kan inte läsa displayen förrän den finns. Öppna
-    <b>Rutan som ser siffrorna</b> och tryck <b>Mät automatiskt</b>, så mäts rutnätet fram och
-    sparas — nästa läsning använder det, ingen omstart behövs.
-  </p>
-  <details class="panel" id="panelInstallningar">
-    <summary class="panel-titel">Inställningar</summary>
-    <div class="panel-inne">
-    <form id="form"></form>
-    <div class="actions" style="margin:16px 0 0">
-      <button class="primary" id="save">Spara</button>
-      <span class="hint">Sparas i <code>.env</code> — samma fil som kommandoraden använder.
-        Ändringarna gäller från nästa läsning; bara porten för gränssnittet kräver omstart.</span>
-    </div>
-    <div id="saveMsg" class="hint"></div>
-    </div>
-  </details>
+</section>
 
-  <details class="panel" id="panelLogg">
-    <summary class="panel-titel">Logg</summary>
-    <div class="panel-inne">
-    <pre id="log">hämtar…</pre>
+<!-- ============================ Logg ============================ -->
+<section class="vy" id="vy-logg" hidden aria-labelledby="h-logg">
+  <div class="vy-huvud">
+    <div>
+      <h1 id="h-logg">Logg</h1>
+      <div class="under">De senaste raderna från tjänsten</div>
     </div>
-  </details>
+  </div>
+  <pre id="log">hämtar…</pre>
+</section>
 
-  <p class="hint" id="integrationHint"></p>
 </main>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
-
 async function api(path, body) {
   const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
-  const response = await fetch(path, options);
-  let data = {};
-  try { data = await response.json(); } catch (e) { data = { ok: false, text: 'ogiltigt svar' }; }
-  return { status: response.status, ...data };
+  try {
+    const response = await fetch(path, options);
+    let data = {};
+    try { data = await response.json(); } catch (e) { data = { ok: false, text: 'ogiltigt svar' }; }
+    return { status: response.status, ...data };
+  } catch (e) {
+    return { status: 0, ok: false, text: 'tjänsten svarar inte' };
+  }
 }
-
+function esc(text) {
+  return String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
 function ago(seconds) {
   if (seconds === null || seconds === undefined) return 'okänt';
   if (seconds < 90) return `${seconds} s`;
   if (seconds < 5400) return `${Math.round(seconds / 60)} min`;
   return `${(seconds / 3600).toFixed(1)} h`;
 }
-
 function countdown(iso) {
   if (!iso) return 'okänt';
   const diff = (new Date(iso) - new Date()) / 1000;
@@ -336,20 +538,41 @@ function countdown(iso) {
   const h = Math.floor(diff / 3600), m = Math.round((diff % 3600) / 60);
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
-
 function klockaAv(iso) {
   return new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
 }
-
+function tal(v, decimaler = 2) {
+  return typeof v === 'number' ? v.toFixed(decimaler).replace('.', ',') : '–';
+}
 // "1 spolning bokförd" men "3 spolningar bokförda" - antalet ska lasas som svenska.
 function spolningarFras(antal) {
   const n = Number(antal);
   return n === 1 ? '1 spolning bokförd' : `${n} spolningar bokförda`;
 }
 
+// --- Vyerna: en sida per menyval, styrt av adressens #-del ------------------
+const VYER = ['oversikt', 'kalibrering', 'anslutningar', 'installningar', 'logg'];
+function visaVy() {
+  const namn = (location.hash || '#oversikt').slice(1);
+  const vy = VYER.includes(namn) ? namn : 'oversikt';
+  VYER.forEach((v) => { $('vy-' + v).hidden = v !== vy; });
+  document.querySelectorAll('.lankar a').forEach((a) => a.classList.toggle('aktiv', a.dataset.vy === vy));
+  // En dold vy har ingen bredd - rita om nar den visas.
+  if (vy === 'kalibrering') kalRita();
+  if (vy === 'oversikt') ritaGraf(grafPunkter);
+  if (vy === 'logg') refreshLog();
+  if (vy === 'anslutningar') refreshCamera();
+}
+window.addEventListener('hashchange', visaVy);
+
+let senasteHealth = {};
+let senasteLatest = {};
+
 async function refreshStatus() {
   const health = await api('/api/health');
   const latest = await api('/api/latest');
+  senasteHealth = health;
+  senasteLatest = latest;
 
   // Den senaste korningen - aven en som missade vardet. En missad korning tar
   // inte bort vardet (tjansten behaller det senaste), sa det maste synas att
@@ -358,13 +581,25 @@ async function refreshStatus() {
   const missat = forsok.ok === false;
   const forsokTid = (forsok.read_at || '').replace('T', ' ');
 
-  $('pulse').className = 'dot ' + (health.ok && !health.kor ? 'on' : health.ok ? 'on' : 'off');
-  $('ver').textContent = `v${health.version || '?'} · ${health.host || ''}`;
-  $('live').textContent = health.kor
-    ? `läser just nu (startade ${health.startad || ''})`
-    : `tjänsten uppe i ${Math.floor((health.uppe_s || 0) / 60)} min`;
-
+  // Menyns tjanstruta
+  $('pulse').className = 'dot ' + (health.ok ? (health.kor ? 'amber puls' : 'on') : 'off');
+  $('ver').textContent = health.version ? `v${health.version} · ${health.host || ''}` : '';
+  $('live').textContent = !health.ok ? 'tjänsten svarar inte'
+    : health.kor ? 'Läser just nu' : 'Tjänsten kör';
   const lage = health.lage || 'intervall';
+  const varMinuter = Number(health.var_minuter);
+  $('lageText').textContent = lage === 'manuell' ? 'Läser bara när du trycker'
+    : lage === 'natt' ? 'Läser en gång per natt'
+    : varMinuter > 0 ? `Läser var ${varMinuter}:e minut` : 'Läser hela tiden';
+
+  // Nasta lasning
+  $('nastaPill').innerHTML = health.kor
+    ? `Läser nu <b>sedan ${esc((health.startad || '').slice(11, 16))}</b>`
+    : lage === 'manuell' ? 'Läser bara på knapptryck'
+    : health.nasta_korning ? `Nästa läsning <b>${klockaAv(health.nasta_korning)}</b>` : 'Nästa läsning <b>strax</b>';
+  $('uppdaterad').textContent = 'Avhärdaren i källaren · uppdaterad ' +
+    new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
   const service = [];
   if (lage === 'manuell') {
     service.push('läser bara när du trycker "Läs nu"');
@@ -380,70 +615,79 @@ async function refreshStatus() {
   } else {
     service.push(`senaste läsningen: ${latest.error || 'misslyckades'}`);
   }
+  if (health.uppe_s) service.push(`uppe i ${Math.floor(health.uppe_s / 60)} min`);
   $('state-service').textContent = service.join(' · ');
 
-  // En rad om hur den jobbar - inte mer.
-  const varMinuter = Number(health.var_minuter);
   const takt = varMinuter > 0
     ? `en ny läsning med <b>${varMinuter}</b> minuters mellanrum`
     : 'nästa läsning startar direkt efter den förra';
   $('modeText').innerHTML = {
     intervall: `Den läser hela tiden: ${takt}. Varje läsning tittar på displayen tills `
-      + 'den visar <b>02:00</b> och tar värdet efter den sidan, sedan slutar den '
-      + '(en läsning tar ca en minut).',
+      + 'den visar <b>02:00</b> och tar värdet efter den sidan, sedan slutar den.',
     manuell: 'Läget <b>manuell</b>: ingen läsning startas av sig själv. Tryck '
-      + '<b>Läs nu</b> här, eller använd knappen i Home Assistant.',
+      + '<b>Läs nu</b>, eller använd knappen i Home Assistant.',
     natt: 'Läget <b>natt</b>: en läsning per dygn, strax innan klockslaget i '
-      + 'inställningarna. Den tittar på displayen tills den visar <b>02:00</b> och tar värdet '
-      + 'efter den sidan — sedan slutar den.',
+      + 'inställningarna.',
   }[lage] || '';
 
-  if (latest.ok && latest.numeric !== null) {
-    $('value').innerHTML = `${latest.display || latest.numeric}<span>${latest.unit || ''}</span>`;
-    $('value').className = 'value';
-    $('valueMeta').innerHTML =
-      `konfidens <b>${latest.confidence}</b> · <b>${latest.votes}</b> av ${latest.frames} bilder · ` +
-      `läst <b>${(latest.read_at || '').replace('T', ' ')}</b>` +
-      (latest.published_to ? ` · publicerad via <b>${latest.published_to}</b>` : '');
+  // Vardet
+  if (latest.ok && latest.numeric !== null && latest.numeric !== undefined) {
+    $('value').textContent = String(latest.display || latest.numeric).replace('.', ',');
+    $('value').className = '';
+    $('enhet').textContent = latest.unit || '';
+    const meta = [
+      `Läst <b>${esc((latest.read_at || '').slice(11, 16))}</b>`,
+      `Konfidens <b>${tal(latest.confidence)}</b>`,
+      `<b>${latest.votes}</b> av ${latest.frames} bilder`,
+    ];
     // Flodet star pa sidan efter vardet i varvet - det sager om vatten rinner.
     if (typeof latest.flow_numeric === 'number') {
-      $('valueMeta').innerHTML +=
-        ` · flöde <b>${latest.flow_numeric.toFixed(2)}</b> ${latest.flow_unit || ''}`;
-    } else if (latest.flow_note) {
-      $('valueMeta').innerHTML += ` · flöde: <i>${latest.flow_note}</i>`;
+      meta.push(`Flöde <b>${tal(latest.flow_numeric)}</b> ${esc(latest.flow_unit || '')}`);
     }
-    if (health.spolningar_totalt) {
-      $('valueMeta').innerHTML += ` · <b>${spolningarFras(health.spolningar_totalt)}</b>`;
-    }
+    if (latest.published_to) meta.push(`via <b>${esc(latest.published_to)}</b>`);
+    $('valueMeta').innerHTML = meta.map((m) => `<span>${m}</span>`).join('');
     $('valueVarning').hidden = !missat;
     if (missat) {
       $('valueVarning').innerHTML =
-        `Senaste försöket (${forsokTid}) gav inget värde` +
-        (forsok.error ? `: <i>${forsok.error}</i>` : '') +
-        ' — värdet ovan är det senaste som gick att läsa, och tjänsten fortsätter läsa.';
+        `Senaste försöket (${esc(forsokTid.slice(11, 16))}) gav inget värde` +
+        (forsok.error ? `: <i>${esc(forsok.error)}</i>` : '') +
+        ' — värdet ovan är det senaste som gick att läsa.';
     }
   } else {
     $('value').textContent = '–';
-    $('value').className = 'value stale';
+    $('value').className = 'stale';
+    $('enhet').textContent = '';
     $('valueMeta').textContent = latest.error || 'ingen läsning än';
     $('valueVarning').hidden = true;
   }
+  ritaMatare();
 
-  if (latest.bild_url) {
-    $('bildLank').href = latest.bild_url;
-    $('bildLank').hidden = false;
-    $('bild').src = latest.bild_url;
+  // Bilden: under en spolning visas spolningssidan, annars beviset for vardet.
+  const spolar = !!health.spolning;
+  const bildUrl = spolar && latest.spolning_bild_url ? latest.spolning_bild_url : latest.bild_url;
+  if (bildUrl) {
+    $('bildLank').href = bildUrl;
+    if ($('bild').getAttribute('src') !== bildUrl) $('bild').src = bildUrl;
     $('bild').hidden = false;
+    $('bildTom').hidden = true;
   } else {
-    $('bildLank').hidden = true;
+    $('bildLank').removeAttribute('href');
     $('bild').hidden = true;
+    $('bildTom').hidden = false;
   }
+  $('sidaChip').hidden = !bildUrl;
+  $('sidaChip').textContent = spolar ? 'spolningssidan' : 'värdesidan';
+  $('sidaChip').className = 'chip ' + (spolar ? 'amber' : 'gron');
+  $('bildText').textContent = spolar
+    ? 'Displayen visar spolningens sida. Värdet läses när spolningen är klar.'
+    : (latest.read_at ? `Bilden som värdet lästes ur, ${String(latest.read_at).replace('T', ' ')}.` : '');
 
   $('run').disabled = !!health.kor || health.far_lasa === false;
+  $('run').textContent = health.kor ? 'Läser…' : 'Läs nu';
   $('restart').disabled = health.far_starta_om === false;
   // Granssnittet kan startas ensamt (main.py status) - da laser ingenting av sig
   // sjalv, och det ar bra att veta varfor.
-  $('daemonVarning').hidden = !!health.loop;
+  $('daemonVarning').hidden = !health.ok || !!health.loop;
   // Utan kalibrering laser tjansten ingenting - saga det i stallet for att tiga.
   $('kalibreringVarning').hidden = health.kalibrering !== false;
   // Rinner det hela tiden? Da star det har, med troskeln som galler.
@@ -451,33 +695,31 @@ async function refreshStatus() {
   if (health.lackage) {
     $('lackageText').innerHTML =
       `Flödet har legat över <b>${health.lackage_troskel}</b> i minst ` +
-      `<b>${health.lackage_minuter}</b> minuter — något rinner hela tiden? ` +
-      `<span class="dim">(${health.lackage_text || ''})</span>`;
+      `<b>${health.lackage_minuter}</b> minuter — något rinner hela tiden? (${esc(health.lackage_text || '')})`;
   }
-  // Pågår en spolning? Då visar displayen ett streck i stället för värdet, och
-  // värdet ovan är det senaste som gick att läsa.
-  $('spolningVarning').hidden = !health.spolning;
-  if (health.spolning) {
-    const spolbild = latest.spolning_bild_url
-      ? `<a href="${latest.spolning_bild_url}" target="_blank" rel="noopener" title="Öppna bilden i full storlek">`
-        + `<img src="${latest.spolning_bild_url}" alt="Displayen under spolningen" `
-        + `style="display:block;max-height:170px;border-radius:8px;border:1px solid var(--line);margin-top:8px">`
-        + `</a>`
-      : '';
-    $('spolningText').innerHTML =
-      `displayen visar spolningens sida, så värdet går inte att läsa just nu — ` +
-      `värdet ovan är det senaste som gick att läsa, och tjänsten fortsätter läsa. ` +
-      (health.spolningar_totalt
-        ? `<span class="dim">(${spolningarFras(health.spolningar_totalt)}, ` +
-          `${health.spolningar_idag} i dag)</span>`
-        : '') +
-      spolbild;
+  // Pågår en spolning? Då visar displayen ett streck i stället för värdet.
+  $('spolningVarning').hidden = !spolar;
+  $('brickaOversikt').hidden = !spolar;
+  if (spolar) {
+    const sedan = health.senaste_spolning ? new Date(health.senaste_spolning) : null;
+    const minuter = sedan && !isNaN(sedan) ? Math.max(0, Math.round((Date.now() - sedan) / 60000)) : null;
+    $('spolningText').textContent =
+      (sedan && !isNaN(sedan) ? `Sedan ${klockaAv(health.senaste_spolning)}. ` : '') +
+      'Displayen visar spolningens sida, så värdet går inte att läsa just nu. ' +
+      'När spolningen är klar läses värdet och händelsen går till Home Assistant.';
+    $('spolningTid').textContent = minuter !== null ? `i ${minuter} min` : '';
   }
-  // Utan kalibrering laser tjansten ingenting - saga det, i stallet for tystnad.
-  $('kalibreringVarning').hidden = health.kalibrering !== false;
 
-  $('integrationHint').innerHTML =
-    `Adress till Home Assistant-integrationen (HACS): <code>${health.adress || ''}</code>`;
+  // Statusrutorna
+  sattRuta('Lackage', health.lackage ? 'off' : '', health.lackage
+    ? 'Flöde hela tiden — något rinner?'
+    : (health.lackage_text || 'inget flöde'));
+  const publicering = latest.published_to || '';
+  sattRuta('Publicering', health.ok ? 'on' : 'off',
+    publicering ? `Publiceras via ${publicering}` : 'HACS-integrationen hämtar värdet');
+  $('integrationHint').innerHTML = health.adress
+    ? `Adress för HACS-integrationen: <code>${esc(health.adress)}</code>` : '';
+  if (health.kalibrering === false) sattRuta('Rutnat', 'off', 'Kalibreringen saknas');
 
   if (health.live === false && live) {
     // Avstangt i installningarna - da ska sidan inte uppdatera sig sjalv.
@@ -485,70 +727,98 @@ async function refreshStatus() {
     $('liveToggle').checked = false;
   }
   $('liveToggle').disabled = health.live === false;
-  $('liveToggle').title = health.live === false
-    ? 'Live-laget ar avstangt i installningarna (STATUS_LIVE)'
-    : 'Uppdatera sidan automatiskt';
   return health;
 }
 
+function sattRuta(namn, lage, text) {
+  $('dot' + namn).className = 'dot ' + (lage || '');
+  $('info' + namn).textContent = text;
+}
+
+// Hur fullt det ar: vardet mot det hogsta som syns i historiken (= efter spolning).
+let hogstaVarde = null;
+function ritaMatare() {
+  const v = senasteLatest.numeric;
+  const full = hogstaVarde && hogstaVarde > 0 ? hogstaVarde : null;
+  if (typeof v !== 'number' || !full) {
+    $('fyllnad').style.width = '0';
+    $('fyllnadText').textContent = '';
+    $('fullText').textContent = '';
+    return;
+  }
+  const andel = Math.max(0, Math.min(1, v / full));
+  $('fyllnad').style.width = `${Math.max(andel * 100, v > 0 ? 2 : 0)}%`;
+  $('fyllnadText').textContent = andel < 0.05 ? 'Tomt – spolning väntas' : `${Math.round(andel * 100)} % kvar`;
+  $('fullText').textContent = `Full: ca ${tal(full)} ${senasteLatest.unit || ''}`;
+}
+
 async function refreshLog() {
-  const data = await api('/api/log?lines=120');
-  $('log').textContent = (data.lines || []).join('\n') || 'tomt';
+  const data = await api('/api/log?lines=200');
+  const logg = $('log');
+  // Nyast langst ned - ligger man redan langst ned foljer rutan med.
+  const vidBotten = logg.scrollHeight - logg.scrollTop - logg.clientHeight < 40;
+  logg.textContent = (data.lines || []).join('\n') || 'tomt';
+  if (vidBotten || !logg.dataset.last) { logg.scrollTop = logg.scrollHeight; logg.dataset.last = '1'; }
 }
 
 // --- Spolningarna: en rad per bokford spolning -------------------------------
+
+let spolPunkter = [];
 
 async function refreshSpolningar() {
   const data = await api('/api/spolningar?limit=50');
   if (data.ok === false) {
     $('spolInfo').textContent = 'kunde inte läsas';
-    $('spolLista').textContent = data.text || data.error || 'kunde inte läsa spolningarna';
+    $('spolLista').innerHTML = `<tr><td colspan="5">${esc(data.text || data.error || 'kunde inte läsa spolningarna')}</td></tr>`;
     return;
   }
   const antal = Number(data.antal) || 0;
-  $('spolInfo').textContent = antal
-    ? `${spolningarFras(antal)} · ${data.spolningar_idag || 0} i dag`
-    : '— ingen än';
-  const lista = $('spolLista');
-  const punkter = data.punkter || [];
-  if (!punkter.length) {
-    lista.textContent = 'Ingen spolning har bokförts än.';
+  $('spolInfo').innerHTML = antal
+    ? `<b style="color:var(--text)">${antal}</b> bokförda · ${data.spolningar_idag || 0} i dag`
+    : 'ingen än';
+  spolPunkter = data.punkter || [];
+  if (!spolPunkter.length) {
+    $('spolLista').innerHTML = '<tr><td colspan="5">Ingen spolning har bokförts än.</td></tr>';
     return;
   }
-  lista.innerHTML = punkter.map((p) => {
+  const pagar = !!senasteHealth.spolning;
+  $('spolLista').innerHTML = spolPunkter.slice(0, 12).map((p, i) => {
     const nar = new Date(p.tid);
-    const tid = isNaN(nar)
-      ? String(p.tid)
-      : nar.toLocaleString('sv-SE', { year: 'numeric', month: 'short', day: 'numeric',
-                                      hour: '2-digit', minute: '2-digit' });
-    let hur;
-    if (p.kalla === 'sida') {
-      hur = 'sågs på displayen under tiden';
-    } else if (typeof p.fore === 'number' && typeof p.efter === 'number') {
-      hur = `värdet hoppade ${p.fore.toFixed(2)} → ${p.efter.toFixed(2)}`;
-    } else {
-      hur = 'värdet hoppade upp';
-    }
-    return `<div class="spol-rad"><span class="tid">${tid}</span><span class="dim">${hur}</span></div>`;
+    const tid = isNaN(nar) ? esc(p.tid)
+      : nar.toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const hur = p.kalla === 'hopp' ? 'Värdehoppet' : 'Spolningssidan';
+    const fore = typeof p.fore === 'number' ? tal(p.fore) : '–';
+    const efter = typeof p.efter === 'number' ? tal(p.efter) : (i === 0 && pagar ? '…' : '–');
+    const pagick = typeof p.minuter === 'number' ? `ca ${Math.round(p.minuter)} min` : (i === 0 && pagar ? 'pågår' : '–');
+    let status;
+    if (i === 0 && pagar && !p.klar) status = '<span class="chip amber">Pågår</span>';
+    else if (p.klar || p.kalla === 'hopp') status = '<span class="chip gron">Klar</span>';
+    else status = '<span class="chip">Bokförd</span>';
+    return `<tr><th scope="row">${tid}</th><td>${hur}</td><td class="tal">${fore} → ${efter}</td><td>${pagick}</td><td>${status}</td></tr>`;
   }).join('');
+  ritaGraf(grafPunkter);
 }
 
 // --- Grafen: vardet over tid, med bilden bakom varje punkt -------------------
 
 let grafPunkter = [];
 let grafVald = -1;
+let grafTimmar = 168;
 
 async function refreshGraph() {
-  const timmar = $('grafPeriod').value;
-  const data = await api(`/api/history?hours=${timmar}&limit=2000`);
+  const data = await api(`/api/history?hours=${grafTimmar}&limit=3000`);
   grafPunkter = data.punkter || [];
+  const varden = grafPunkter.filter((p) => typeof p.varde === 'number').map((p) => p.varde);
+  if (varden.length) hogstaVarde = Math.max(hogstaVarde || 0, ...varden);
+  ritaMatare();
   ritaGraf(grafPunkter);
 }
 
 function ritaGraf(punkter) {
   const svg = $('graf');
-  const bredd = 800, hojd = 220;
-  const marginal = { vanster: 46, hoger: 12, uppe: 14, nere: 26 };
+  if (!svg || $('vy-oversikt').hidden) return;
+  const bredd = 800, hojd = 250;
+  const marginal = { vanster: 44, hoger: 10, uppe: 12, nere: 26 };
   svg.innerHTML = '';
 
   const giltiga = punkter.filter((p) => typeof p.varde === 'number');
@@ -557,13 +827,12 @@ function ritaGraf(punkter) {
   const giltigaFlode = punkter.filter((p) => typeof p.flode === 'number');
   if (giltiga.length === 0) {
     $('grafInfo').textContent = punkter.length
-      ? `${punkter.length} läsningar, men inget värde kunde läsas`
-      : '— inga läsningar i perioden';
+      ? `· ${punkter.length} läsningar, men inget värde kunde läsas`
+      : '· inga läsningar i perioden';
     return;
   }
-  $('grafInfo').textContent = `${giltiga.length} läsningar` +
-    (punkter.length > giltiga.length ? ` · ${punkter.length - giltiga.length} utan värde` : '') +
-    (giltigaFlode.length ? ` · ${giltigaFlode.length} med flöde` : '');
+  $('grafInfo').textContent = `· ${giltiga.length} läsningar` +
+    (punkter.length > giltiga.length ? `, ${punkter.length - giltiga.length} utan värde` : '');
 
   const tider = punkter.map((p) => new Date(p.tid).getTime()).filter((t) => !isNaN(t));
   const varden = giltiga.map((p) => p.varde).concat(giltigaFlode.map((p) => p.flode));
@@ -573,67 +842,79 @@ function ritaGraf(punkter) {
     const mitten = (vMax + vMin) / 2;
     vMin = mitten - 0.025; vMax = mitten + 0.025;
   }
-  const luft = (vMax - vMin) * 0.15;
+  const luft = (vMax - vMin) * 0.12;
   vMin -= luft; vMax += luft;
   if (Math.min(...varden) >= 0 && vMin < 0) vMin = 0;  // ingen negativ skala
 
   const x = (t) => marginal.vanster + ((t - t0) / Math.max(1, t1 - t0)) * (bredd - marginal.vanster - marginal.hoger);
   const y = (v) => hojd - marginal.nere - ((v - vMin) / (vMax - vMin)) * (hojd - marginal.uppe - marginal.nere);
   const x0 = marginal.vanster, x1 = bredd - marginal.hoger;
+  const botten = hojd - marginal.nere;
 
   const delar = [];
   for (let i = 0; i <= 4; i++) {
     const v = vMin + ((vMax - vMin) * i) / 4;
     const yy = y(v);
-    delar.push(`<line class="rutnat" x1="${x0}" y1="${yy}" x2="${x1}" y2="${yy}"></line>`);
-    delar.push(`<text x="${marginal.vanster - 6}" y="${yy + 4}" text-anchor="end">${v.toFixed(2)}</text>`);
+    delar.push(`<line class="rutnat" x1="${x0}" y1="${yy}" x2="${x1}" y2="${yy}" vector-effect="non-scaling-stroke"></line>`);
+    delar.push(`<text x="${marginal.vanster - 6}" y="${yy + 4}" text-anchor="end">${tal(v)}</text>`);
   }
-  const forsta = new Date(t0), sista = new Date(t1);
-  delar.push(`<text x="${x0}" y="${hojd - 8}">${forsta.toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</text>`);
-  delar.push(`<text x="${x1}" y="${hojd - 8}" text-anchor="end">${sista.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}</text>`);
+  // Tidsaxeln: dagar for langa perioder, klockslag for korta.
+  const spann = t1 - t0;
+  const steg = spann > 3 * 86400000 ? 86400000 : spann > 86400000 ? 6 * 3600000 : spann > 6 * 3600000 ? 3 * 3600000 : 3600000;
+  const forsta = new Date(t0);
+  if (steg >= 86400000) forsta.setHours(24, 0, 0, 0); else forsta.setMinutes(60, 0, 0);
+  let antalEtiketter = 0;
+  for (let t = forsta.getTime(); t < t1 && antalEtiketter < 32; t += steg) {
+    const d = new Date(t);
+    if (steg >= 86400000 || d.getHours() % (steg / 3600000) === 0) {
+      const text = steg >= 86400000
+        ? d.toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric' })
+        : d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+      delar.push(`<text x="${x(t)}" y="${hojd - 7}" text-anchor="middle">${text}</text>`);
+      antalEtiketter++;
+    }
+  }
+
+  // Spolningarna: ett streck genom hela grafen vid varje bokford spolning.
+  spolPunkter.forEach((p) => {
+    const t = new Date(p.tid).getTime();
+    if (isNaN(t) || t < t0 || t > t1) return;
+    delar.push(`<line class="spolning" x1="${x(t)}" y1="${marginal.uppe}" x2="${x(t)}" y2="${botten}" vector-effect="non-scaling-stroke">` +
+      `<title>Spolning ${String(p.tid).replace('T', ' ')}</title></line>`);
+  });
 
   // Linjen dras bara mellan lasningar som ligger nara varandra i tid - en lucka
-  // i historiken (tjansten ner, eller ett langt hopp) ska synas som en lucka,
-  // inte som ett rakt streck over en hel natt.
-  const LUCKA_MS = 30 * 60 * 1000;
-  const sorterade = punkter
-    .filter((p) => typeof p.varde === 'number' && !isNaN(new Date(p.tid).getTime()))
-    .sort((a, b) => new Date(a.tid) - new Date(b.tid));
-  let bit = [];
-  let forra = null;
-  const bitar = [];
-  sorterade.forEach((p) => {
-    const t = new Date(p.tid).getTime();
-    if (forra !== null && t - forra > LUCKA_MS && bit.length) {
-      bitar.push(bit.join(' '));
-      bit = [];
-    }
-    bit.push(`${x(t)},${y(p.varde)}`);
-    forra = t;
+  // i historiken (tjansten ner) ska synas som en lucka, inte som ett rakt
+  // streck over en hel natt. En spolning (hopp uppat) ar ingen lucka.
+  const LUCKA_MS = Math.max(30 * 60 * 1000, spann / 60);
+  function bitarAv(lista, falt) {
+    const sorterade = lista
+      .filter((p) => typeof p[falt] === 'number' && !isNaN(new Date(p.tid).getTime()))
+      .sort((a, b) => new Date(a.tid) - new Date(b.tid));
+    const bitar = [];
+    let bit = [];
+    let forra = null;
+    sorterade.forEach((p) => {
+      const t = new Date(p.tid).getTime();
+      if (forra !== null && t - forra > LUCKA_MS && bit.length) { bitar.push(bit); bit = []; }
+      bit.push([x(t), y(p[falt])]);
+      forra = t;
+    });
+    if (bit.length) bitar.push(bit);
+    return bitar;
+  }
+  bitarAv(punkter, 'varde').forEach((bit) => {
+    if (bit.length < 2) return;
+    const pts = bit.map(([a, b]) => `${a},${b}`).join(' ');
+    delar.push(`<polygon class="yta" points="${bit[0][0]},${botten} ${pts} ${bit[bit.length - 1][0]},${botten}"></polygon>`);
+    delar.push(`<polyline class="linje" points="${pts}" vector-effect="non-scaling-stroke"></polyline>`);
   });
-  if (bit.length > 1) bitar.push(bit.join(' '));
-  bitar.forEach((pts) => delar.push(`<polyline class="linje" points="${pts}"></polyline>`));
-
-  // Flodet, med samma luckregel: en lucka i historiken ska synas som en lucka.
-  const sorteradeFlode = punkter
-    .filter((p) => typeof p.flode === 'number' && !isNaN(new Date(p.tid).getTime()))
-    .sort((a, b) => new Date(a.tid) - new Date(b.tid));
-  let flodeBit = [];
-  let flodeForra = null;
-  const flodeBitar = [];
-  sorteradeFlode.forEach((p) => {
-    const t = new Date(p.tid).getTime();
-    if (flodeForra !== null && t - flodeForra > LUCKA_MS && flodeBit.length) {
-      flodeBitar.push(flodeBit.join(' '));
-      flodeBit = [];
-    }
-    flodeBit.push(`${x(t)},${y(p.flode)}`);
-    flodeForra = t;
+  bitarAv(punkter, 'flode').forEach((bit) => {
+    if (bit.length < 2) return;
+    delar.push(`<polyline class="linje flode" points="${bit.map(([a, b]) => `${a},${b}`).join(' ')}" vector-effect="non-scaling-stroke"></polyline>`);
   });
-  if (flodeBit.length > 1) flodeBitar.push(flodeBit.join(' '));
-  flodeBitar.forEach((pts) => delar.push(`<polyline class="linje flode" points="${pts}"></polyline>`));
 
-  // Punkter utan varde (misslyckad lasning) ritas langst ned, sa att aven de syns.
+  // Punkterna syns nar man pekar pa dem; misslyckade lasningar syns alltid, langst ned.
   punkter.forEach((p, i) => {
     const t = new Date(p.tid).getTime();
     if (isNaN(t)) return;
@@ -641,29 +922,12 @@ function ritaGraf(punkter) {
     const v = utanVarde ? vMin : p.varde;
     const klass = i === grafVald ? 'punkt vald' : (p.ok ? 'punkt' : 'punkt misslyckad');
     const titel = utanVarde
-      ? `Ingen lasning ${String(p.tid).replace('T', ' ')}`
-      : `${p.visas_som || p.varde}`
-        + (typeof p.flode === 'number' ? ` · flöde ${p.flode.toFixed(2)}` : '')
+      ? `Ingen läsning ${String(p.tid).replace('T', ' ')}`
+      : `${p.visas_som || p.varde}` + (typeof p.flode === 'number' ? ` · flöde ${p.flode.toFixed(2)}` : '')
         + ` · ${String(p.tid).replace('T', ' ')}`;
-    delar.push(
-      `<circle class="${klass}" data-i="${i}" cx="${x(t)}" cy="${y(v)}" r="${utanVarde ? 3 : 4}">` +
-      `<title>${titel}</title></circle>`
-    );
-  });
-  // Spolningarna far ett eget streck vid tidsaxeln - da syns det nar pumpen
-  // spolade, aven om just den lasningen inte gav nagot varde.
-  punkter.forEach((p) => {
-    if (!p.spolning) return;
-    const t = new Date(p.tid).getTime();
-    if (isNaN(t)) return;
-    delar.push(
-      `<line class="spolstreck" x1="${x(t)}" y1="${hojd - marginal.nere}" ` +
-      `x2="${x(t)}" y2="${hojd - marginal.nere - 12}">` +
-      `<title>Spolning ${String(p.tid).replace('T', ' ')}</title></line>`
-    );
+    delar.push(`<circle class="${klass}" data-i="${i}" cx="${x(t)}" cy="${y(v)}" r="${utanVarde ? 2.5 : 4}"><title>${esc(titel)}</title></circle>`);
   });
   svg.innerHTML = delar.join('');
-
   svg.querySelectorAll('circle.punkt').forEach((cirkel) => {
     cirkel.addEventListener('click', () => visaPunkt(Number(cirkel.dataset.i)));
   });
@@ -673,16 +937,17 @@ function visaPunkt(index) {
   const p = grafPunkter[index];
   if (!p) return;
   grafVald = index;
+  $('grafFigur').hidden = false;
   $('grafBild').hidden = !p.bild_url;
   if (p.bild_url) $('grafBild').src = p.bild_url;
   const nar = new Date(p.tid);
   const tid = isNaN(nar) ? String(p.tid)
     : nar.toLocaleString('sv-SE', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   $('grafText').innerHTML =
-    `<b>${p.visas_som || p.varde}</b> · ${tid}` +
+    `<b>${esc(p.visas_som || p.varde)}</b> · ${tid}` +
     (p.konfidens !== null && p.konfidens !== undefined ? ` · konfidens ${p.konfidens}` : '') +
     (p.roster ? ` · ${p.roster} röster` : '') +
-    (p.ok ? '' : `<br>Ingen läsning: ${p.fel || 'okänt fel'}`);
+    (p.ok ? '' : `<br>Ingen läsning: ${esc(p.fel || 'okänt fel')}`);
   ritaGraf(grafPunkter);
 }
 
@@ -694,10 +959,15 @@ async function runTest(what, button) {
   const data = await api('/api/test/' + what);
   target.textContent = data.text || (data.ok ? 'ok' : 'misslyckades');
   target.className = 'state ' + (data.ok ? 'ok' : 'fel');
+  if (what === 'camera') sattRuta('Kamera', data.ok ? 'on' : 'off', data.text || '');
   if (data.bild) {
+    const gammal = target.parentElement.querySelector('img.testbild');
+    if (gammal) gammal.remove();
     const img = new Image();
     img.src = data.bild;
-    img.style.cssText = 'max-width:100%;border-radius:8px;margin-top:8px;border:1px solid #2a2f3d';
+    img.className = 'testbild';
+    img.alt = 'Bild från kameratestet';
+    img.style.cssText = 'max-width:100%;border-radius:10px;border:1px solid #1f2c38';
     target.after(img);
   }
   button.disabled = false;
@@ -706,42 +976,34 @@ async function runTest(what, button) {
 // --- Kameran: laget hos kameran sjalv, och lasprofilen -----------------------
 
 const KAMERA_ETIKETTER = {
-  ircut: 'dagsläge/nattläge',
-  exposure_type: 'exponering',
-  gain: 'gain',
-  shutter: 'slutare',
-  sharpness: 'skärpa',
-  brightness: 'ljusstyrka',
-  contrast: 'kontrast',
-  saturation: 'mättnad',
-  wdr_mode: 'WDR',
-  wdr_level: 'WDR-nivå',
-  noise_reduce: 'brusreducering',
-  noise_reduce_level: 'brusnivå',
-  overexpose_suppress: 'överexponeringsskydd',
+  ircut: 'dag/natt', exposure_type: 'exponering', gain: 'gain', shutter: 'slutare',
+  sharpness: 'skärpa', brightness: 'ljusstyrka', contrast: 'kontrast', saturation: 'mättnad',
+  wdr_mode: 'WDR', wdr_level: 'WDR-nivå', noise_reduce: 'brusreducering',
+  noise_reduce_level: 'brusnivå', overexpose_suppress: 'överexponeringsskydd',
 };
 
 function beskrivLage(values, profile) {
   const nu = Object.entries(values || {})
-    .map(([key, value]) => `${KAMERA_ETIKETTER[key] || key} <b>${value}</b>`)
+    .map(([key, value]) => `${KAMERA_ETIKETTER[key] || key} <b>${esc(value)}</b>`)
     .join(' · ');
   const profil = Object.keys(profile || {}).length
-    ? Object.entries(profile)
-        .map(([key, value]) => `${KAMERA_ETIKETTER[key] || key}=${value}`)
-        .join(', ')
+    ? Object.entries(profile).map(([key, value]) => `${KAMERA_ETIKETTER[key] || key}=${esc(value)}`).join(', ')
     : '';
   return (nu ? `<div>${nu}</div>` : '')
-    + (profil ? `<div>läsprofil sparad: ${profil}</div>` : '<div>ingen läsprofil sparad</div>');
+    + (profil ? `<div>Läsprofil: ${profil}</div>` : '<div>Ingen läsprofil sparad</div>');
 }
 
 async function refreshCamera() {
   const data = await api('/api/camera');
   if (!data.ok) {
     $('kameraLage').textContent = data.text || 'kunde inte läsa kameran';
+    sattRuta('Kamera', 'off', data.text || 'svarar inte');
     return data;
   }
   $('kameraLage').innerHTML = beskrivLage(data.values, data.profile)
-    + (data.har_backup ? '<div>utgångsläget är backat upp</div>' : '<div>ingen backup på kamerans utgångsläge</div>');
+    + (data.har_backup ? '<div>Utgångsläget är backat upp</div>' : '<div>Ingen backup på kamerans utgångsläge</div>');
+  const ircut = (data.values || {}).ircut;
+  sattRuta('Kamera', 'on', ircut ? `Svarar · ${ircut === 'day' ? 'dagsläge' : ircut === 'night' ? 'nattläge' : ircut}` : 'Svarar');
   return data;
 }
 
@@ -754,15 +1016,17 @@ async function cameraAction(action, button) {
   if (button) button.disabled = false;
 }
 
+// --- Installningarna ---------------------------------------------------------
+
 function fieldInput(field) {
   const wrap = document.createElement('div');
   wrap.className = 'field';
   const inputId = 'f_' + field.key;
 
   if (field.kind === 'bool') {
-    wrap.innerHTML = `<div class="check"><input type="checkbox" id="${inputId}"><label for="${inputId}">${field.label}</label></div>`;
+    wrap.innerHTML = `<div class="check"><input type="checkbox" id="${inputId}"><label for="${inputId}">${esc(field.label)}</label></div>`;
     wrap.querySelector('input').checked = String(field.value).toLowerCase() === 'true';
-    if (field.help) wrap.insertAdjacentHTML('beforeend', `<div class="help">${field.help}</div>`);
+    if (field.help) wrap.insertAdjacentHTML('beforeend', `<div class="help">${esc(field.help)}</div>`);
     return wrap;
   }
 
@@ -783,6 +1047,7 @@ function fieldInput(field) {
     if (field.max !== null && field.max !== undefined) input.max = field.max;
     input.value = field.value || '';
     if (field.kind === 'secret') input.placeholder = field.har_varde ? '•••••• (sparat)' : 'inget sparat';
+    if (field.kind === 'secret') input.autocomplete = 'new-password';
     if (field.kind === 'time') input.placeholder = 'HH:MM:SS';
   }
   input.id = inputId;
@@ -792,7 +1057,7 @@ function fieldInput(field) {
   label.textContent = field.label;
   label.htmlFor = inputId;
   wrap.append(label, input);
-  if (field.help) wrap.insertAdjacentHTML('beforeend', `<div class="help">${field.help}</div>`);
+  if (field.help) wrap.insertAdjacentHTML('beforeend', `<div class="help">${esc(field.help)}</div>`);
   return wrap;
 }
 
@@ -814,7 +1079,8 @@ async function loadConfig() {
   groups.forEach((group) => {
     const box = document.createElement('div');
     box.className = 'group';
-    box.innerHTML = `<h4>${group}</h4>`;
+    box.id = 'grupp-' + group.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    box.innerHTML = `<h4>${esc(group)}</h4>`;
     const grid = document.createElement('div');
     grid.className = 'fields';
     fields.filter((field) => field.group === group).forEach((field) => grid.appendChild(fieldInput(field)));
@@ -826,14 +1092,14 @@ async function loadConfig() {
 
   const modeInput = $('f_MODE');
   if (modeInput) modeInput.addEventListener('change', applyModeVisibility);
-
-  form.addEventListener('input', (event) => {
-    const key = event.target.dataset.key;
-    const error = form.querySelector(`#fel_${key}`);
-    if (error) error.remove();
-    event.target.classList.remove('bad');
-  });
 }
+
+$('form').addEventListener('input', (event) => {
+  const key = event.target.dataset.key;
+  const error = $('fel_' + key);
+  if (error) error.remove();
+  event.target.classList.remove('bad');
+});
 
 function applyModeVisibility() {
   // Ett falt som bara hor till ett lage (t.ex. klockslaget i lage natt) visas
@@ -879,7 +1145,7 @@ async function save() {
       const input = $('f_' + key);
       if (input) {
         input.classList.add('bad');
-        input.insertAdjacentHTML('afterend', `<div class="fel" id="fel_${key}">${text}</div>`);
+        input.insertAdjacentHTML('afterend', `<div class="fel" id="fel_${key}">${esc(text)}</div>`);
       }
     });
     $('saveMsg').textContent = 'inget sparades — rätta det som är rött';
@@ -900,6 +1166,7 @@ async function save() {
 }
 
 $('run').addEventListener('click', async () => {
+  $('run').disabled = true;
   const data = await api('/api/run', {});
   $('msg').textContent = data.text || '';
   $('msg').className = data.ok ? 'ok' : 'fel';
@@ -908,8 +1175,8 @@ $('run').addEventListener('click', async () => {
 
 $('restart').addEventListener('click', async () => {
   const data = await api('/api/restart', {});
-  $('msg').textContent = data.text || '';
-  $('msg').className = data.ok ? 'ok' : 'fel';
+  $('state-service').textContent = data.text || '';
+  $('state-service').className = 'state ' + (data.ok ? 'ok' : 'fel');
 });
 
 $('save').addEventListener('click', save);
@@ -922,30 +1189,44 @@ document.querySelectorAll('button[data-camera]').forEach((button) => {
   button.addEventListener('click', () => cameraAction(button.dataset.camera, button));
 });
 
+$('kopiera').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('automation').textContent);
+    $('kopiera').textContent = 'Kopierad';
+  } catch (e) {
+    const val = document.createRange();
+    val.selectNodeContents($('automation'));
+    getSelection().removeAllRanges();
+    getSelection().addRange(val);
+    $('kopiera').textContent = 'Markerad – tryck Ctrl+C';
+  }
+  setTimeout(() => { $('kopiera').textContent = 'Kopiera'; }, 2500);
+});
+
 $('liveToggle').addEventListener('change', (event) => {
   live = event.target.checked;
   localStorage.setItem(LIVE_KEY, live ? '1' : '0');
-  if (live) {
-    refreshStatus();
-    refreshLog();
-    refreshGraph();
-    refreshSpolningar();
-  } else {
-    $('live').textContent = 'live av';
-  }
+  if (live) uppdateraAllt();
 });
 
-$('refresh').addEventListener('click', () => {
+function uppdateraAllt() {
   refreshStatus();
-  refreshLog();
   refreshGraph();
   refreshSpolningar();
-});
+  if (!$('vy-logg').hidden) refreshLog();
+}
+$('refresh').addEventListener('click', uppdateraAllt);
 
-$('grafPeriod').addEventListener('change', () => {
-  grafVald = -1;
-  refreshGraph();
+document.querySelectorAll('.segment button[data-timmar]').forEach((knapp) => {
+  knapp.addEventListener('click', () => {
+    document.querySelectorAll('.segment button').forEach((b) => b.classList.toggle('vald', b === knapp));
+    grafTimmar = Number(knapp.dataset.timmar);
+    grafVald = -1;
+    $('grafFigur').hidden = true;
+    refreshGraph();
+  });
 });
+window.addEventListener('resize', () => ritaGraf(grafPunkter));
 
 // --- Kalibreringen: rutorna som ser siffrorna -----------------------------
 //
@@ -953,6 +1234,10 @@ $('grafPeriod').addEventListener('change', () => {
 // drar man dem dit siffrorna sitter och ser direkt vad de laser - sa att en
 // kamera som rubbats gar att ratta till utan att mata pa en annan maskin.
 const kal = { vy: [0, 0, 1, 1], storlek: [1, 1], roi: [], rutor: [], vald: -1, drag: null, bild: null, lasning: null };
+
+// Under sa har manga pixlar fran bildkanten ar displayen i farozonen: flyttar
+// kameran sig lite till hamnar siffrorna utanfor bilden.
+const KANT_MARGINAL_PX = 10;
 
 function kalSkala() {
   const bredd = $('kalVy').clientWidth || 600;
@@ -971,9 +1256,8 @@ function kalRita() {
   const vy = kal.vy;
   const duk = $('kalDuk');
   const lager = $('kalRutor');
-  if (!kal.bild) {
-    duk.getContext('2d').clearRect(0, 0, duk.width, duk.height);
-    lager.innerHTML = '';
+  if (!kal.bild || $('vy-kalibrering').hidden) {
+    if (!kal.bild) { duk.getContext('2d').clearRect(0, 0, duk.width, duk.height); lager.innerHTML = ''; }
     return;
   }
   if (vy[2] <= vy[0]) return;
@@ -1001,7 +1285,8 @@ function kalRita() {
     const el = document.createElement('div');
     el.className = 'kal-ruta' + kalKlass(index);
     el.tabIndex = 0;
-    el.title = `Siffra ${index + 1} — dra, eller använd piltangenterna`;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `Ruta ${index + 1} — dra, eller använd piltangenterna`);
     el.style.left = ((ruta[0] - vy[0]) * skala) + 'px';
     el.style.top = ((ruta[1] - vy[1]) * skala) + 'px';
     el.style.width = ((ruta[2] - ruta[0]) * skala) + 'px';
@@ -1033,8 +1318,12 @@ function kalTangent(event, index) {
   const stegvis = { ArrowLeft: [-steg, 0], ArrowRight: [steg, 0], ArrowUp: [0, -steg], ArrowDown: [0, steg] }[event.key];
   if (!stegvis) return;
   event.preventDefault();
-  kal.rutor = kal.rutor.map((ruta, i) => (i === index ? kalFlytta(ruta, stegvis[0], stegvis[1]) : ruta));
+  const alla = $('kalAlla').checked;
+  kal.rutor = kal.rutor.map((ruta, i) => (alla || i === index ? kalFlytta(ruta, stegvis[0], stegvis[1]) : ruta));
   kalRita();
+  kalKant();
+  const el = $('kalRutor').querySelectorAll('.kal-ruta')[index];
+  if (el) el.focus();
 }
 
 window.addEventListener('pointermove', (event) => {
@@ -1047,22 +1336,72 @@ window.addEventListener('pointermove', (event) => {
   kal.rutor = drag.start.map((ruta, i) => (alla || i === drag.index ? kalFlytta(ruta, dx, dy) : ruta));
   kalRita();
 });
-window.addEventListener('pointerup', () => { kal.drag = null; });
+window.addEventListener('pointerup', () => { if (kal.drag) { kal.drag = null; kalKant(); } });
 window.addEventListener('resize', () => { if (kal.rutor.length) kalRita(); });
+
+// Hur nara bildkanten sitter rutorna? Nara kanten = farozon vid nasta rubbning.
+function kalKant() {
+  const [bredd, hojd] = kal.storlek || [0, 0];
+  if (!kal.rutor.length || !bredd || !hojd || bredd <= 1) { $('kantVarning').hidden = true; $('brickaKal').hidden = true; return; }
+  const avstand = {
+    överkant: Math.min(...kal.rutor.map((r) => r[1])),
+    nederkant: Math.min(...kal.rutor.map((r) => hojd - r[3])),
+    vänsterkant: Math.min(...kal.rutor.map((r) => r[0])),
+    högerkant: Math.min(...kal.rutor.map((r) => bredd - r[2])),
+  };
+  const [kant, px] = Object.entries(avstand).sort((a, b) => a[1] - b[1])[0];
+  const nara = px < KANT_MARGINAL_PX;
+  $('kantVarning').hidden = !nara;
+  $('brickaKal').hidden = !nara;
+  if (nara) {
+    const rad = { överkant: 'nedåt', nederkant: 'uppåt', vänsterkant: 'åt vänster', högerkant: 'åt höger' }[kant];
+    $('kantText').innerHTML = `<b style="color:var(--amber-ink)">Displayen ligger ${Math.max(0, px)} px från bildens ${kant}.</b> `
+      + 'Flyttar kameran sig lite till hamnar siffrorna utanför bilden, och då kan ingen autokalibrering rädda det. '
+      + `Vrid kameran några grader ${rad}.`;
+  }
+}
 
 function kalVisa(data) {
   const lasning = data.lasning || {};
-  $('kalInfo').textContent = data.version ? `v${data.version}` : '';
+  $('kalInfo').textContent = data.version ? `· v${data.version}` : '';
   const varde = $('kalVarde');
   varde.textContent = lasning.display || '–';
-  // En tidssida (klockan, 02:00) ar inte vardet - visa den dämpad.
+  // En tidssida (klockan, 02:00) ar inte vardet - visa den dampad.
   varde.className = 'kal-varde' + (lasning.ok && lasning.sida === 'varde' ? '' : ' stale');
-  $('kalSiffror').innerHTML = (lasning.siffror || []).map((siffra) =>
-    `<div>position ${siffra.position}: <b>${siffra.tecken === ' ' ? 'släckt' : siffra.tecken}</b>` +
-    ` <span class="dim">konfidens ${siffra.konfidens.toFixed(2)}</span></div>`).join('');
+  const sidor = { varde: 'värdesidan', tid: 'tidssida', spolning: 'spolningssidan' };
+  $('kalSida').hidden = !lasning.sida;
+  $('kalSida').textContent = sidor[lasning.sida] || lasning.sida || '';
+  $('kalSida').className = 'chip' + (lasning.sida === 'spolning' ? ' amber' : lasning.sida === 'varde' ? ' gron' : '');
+  const siffror = lasning.siffror || [];
+  $('kalSiffror').innerHTML = siffror.length ? siffror.map((siffra) => {
+    const k = Math.max(0, Math.min(1, Number(siffra.konfidens) || 0));
+    const klass = siffra.tecken === ' ' ? '' : k >= 0.6 ? '' : k >= 0.35 ? 'svag' : 'fel';
+    return `<div class="siffra-rad"><span class="tecken">${siffra.tecken === ' ' ? '·' : esc(siffra.tecken)}</span>`
+      + `<div class="stapel"><div class="${klass}" style="width:${Math.round(k * 100)}%"></div></div>`
+      + `<span class="namn">Ruta ${siffra.position} · ${k.toFixed(2).replace('.', ',')}</span></div>`;
+  }).join('') : '<div class="hint">Ingen läsning i bilden än.</div>';
+  if (lasning.sida === 'tid' || lasning.sida === 'spolning') {
+    $('kalSiffror').insertAdjacentHTML('beforeend',
+      '<div class="hint">Konfidensen gäller värdesidan. Klockan, 02:00 och spolningssidan får ingen — titta på att rutorna sitter rätt.</div>');
+  }
   const delar = [data.text, lasning.text];
   if (data.kalibrering_saknas) delar.push('Ingen kalibrering finns än — tryck "Mät automatiskt".');
   $('kalText').textContent = delar.filter(Boolean).join(' · ');
+  if (data.notering === undefined) {
+    $('kalNotering').textContent = 'Tjänsten skickar ingen anteckning om kalibreringen (äldre version).';
+    sattRuta('Rutnat', data.kalibrering_saknas ? 'off' : 'on', data.kalibrering_saknas ? 'Kalibreringen saknas' : 'Kalibrerat');
+  } else {
+    $('kalNotering').textContent = data.notering
+      ? data.notering.charAt(0).toUpperCase() + data.notering.slice(1)
+      : 'Ingen anteckning om senaste kalibreringen.';
+    const auto = /autokalibrerad/i.test(data.notering || '');
+    const drift = (data.notering || '').match(/drivit (\d+) px/);
+    sattRuta('Rutnat', data.kalibrering_saknas ? 'off' : 'on', data.kalibrering_saknas ? 'Kalibreringen saknas'
+      : auto ? `Autokalibrerat${drift ? ` · flyttat ${drift[1]} px` : ''}` : 'Kalibrerat');
+  }
+  $('kalStatus').textContent = data.kalibrering_saknas ? 'Kalibreringen saknas' : 'Rutnätet finns';
+  $('kalStatus').className = 'chip ' + (data.kalibrering_saknas ? 'rod' : 'gron');
+  kalKant();
 }
 
 function kalLaddaBild(url) {
@@ -1140,30 +1479,18 @@ async function kalMat() {
   });
 });
 
-// Panelerna är stängda när man kommer in. En stängd panel har ingen bredd, så
-// kalibreringsbilden och grafen ritas om när panelen öppnas igen.
-document.querySelectorAll('details.panel').forEach((panel) => {
-  panel.addEventListener('toggle', () => {
-    if (!panel.open) return;
-    if (panel.querySelector('#kalVy')) kalRita();
-    if (panel.querySelector('#graf')) refreshGraph();
-    if (panel.querySelector('#spolLista')) refreshSpolningar();
-  });
-});
-
 (async function start() {
   live = localStorage.getItem(LIVE_KEY) !== '0';
   $('liveToggle').checked = live;
-  await loadConfig();
+  visaVy();
   await refreshStatus();
-  await refreshLog();
-  await refreshGraph();
-  await refreshSpolningar();
+  await Promise.all([refreshSpolningar(), refreshGraph()]);
+  loadConfig();
   refreshCamera();
   kalLoad(false);
   setInterval(() => { if (live) refreshStatus(); }, 5000);
-  setInterval(() => { if (live) refreshLog(); }, 20000);
-  setInterval(() => { if (live) refreshGraph(); }, 15000);
+  setInterval(() => { if (live && !$('vy-logg').hidden) refreshLog(); }, 10000);
+  setInterval(() => { if (live) refreshGraph(); }, 30000);
   setInterval(() => { if (live) refreshSpolningar(); }, 30000);
   setInterval(() => { if (live) refreshCamera(); }, 60000);
 })();

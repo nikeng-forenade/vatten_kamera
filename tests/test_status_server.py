@@ -7,6 +7,7 @@ bade vaggarna och svaren kontrolleras utan att nagon webblasare behovs.
 from __future__ import annotations
 
 import json
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -666,9 +667,29 @@ def test_kalibreringspanelen_finns_i_sidan() -> None:
     for del_ in ('id="kalVy"', 'id="kalDuk"', 'id="kalRutor"', 'id="kalSpara"', 'id="kalMat"'):
         assert del_ in sida
     assert "/api/calibration" in sida
-    # Panelerna ska ga att stanga, och vara stangda nar man kommer in.
-    assert 'details class="panel"' in sida
-    assert "<summary" in sida
+    # Kalibreringen har en egen vy i menyn, och vyerna styrs av adressens #-del.
+    assert 'id="vy-kalibrering"' in sida
+    assert 'href="#kalibrering"' in sida
+    for vy in ("oversikt", "kalibrering", "anslutningar", "installningar", "logg"):
+        assert f'id="vy-{vy}"' in sida
+
+
+def test_varje_id_som_skriptet_anvander_finns_i_sidan() -> None:
+    """Ett $('namn') utan element ger ett fel som stoppar hela sidan."""
+    sida = (Path(status_server.__file__).resolve().parent / "web" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    ids = set(re.findall(r'id="([^"]+)"', sida))
+    anvanda = set(re.findall(r"\$\('([A-Za-z][\w-]*)'\)", sida))
+    # Installningarnas falt (f_NAMN) skapas av skriptet sjalvt fran /api/config.
+    anvanda = {namn for namn in anvanda if not namn.startswith("f_")}
+    # Nagra namn byggs ihop i skriptet ('vy-' + namn, 'dot' + namn, 'state-' + test).
+    ihopbyggda = {f"vy-{v}" for v in ("oversikt", "kalibrering", "anslutningar", "installningar", "logg")}
+    ihopbyggda |= {f"{f}{n}" for f in ("dot", "info") for n in ("Kamera", "Rutnat", "Publicering", "Lackage")}
+    ihopbyggda |= {f"state-{t}" for t in ("camera", "ha", "mqtt", "telegram", "service")}
+    assert anvanda, "hittade inga $('...') i skriptet"
+    assert not (anvanda - ids), f"saknas i sidan: {sorted(anvanda - ids)}"
+    assert not (ihopbyggda - ids), f"saknas i sidan: {sorted(ihopbyggda - ids)}"
 
 def test_granssnittet_visar_spolningen(server: StatusServer) -> None:
     """Sidan ska visa att en spolning pagar, och lista de bokforda."""

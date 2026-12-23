@@ -90,7 +90,7 @@ DS-2CD2432F-IW, svarar `401` på Digest.)
    Lösenordet visas aldrig igen — det står bara `•••••• (sparat)` när det finns ett sparat
    värde, och ett tomt fält lämnar det gamla värdet i fred.
 3. Tryck **Spara**. Ingen omstart behövs — tjänsten läser om `.env` mellan körningarna.
-4. Tryck **Testa kameran** i kamerakortet. Svarar den `kamera svarar: DS-2CD… firmware …`
+4. Gå till **Anslutningar → Kameran** och tryck **Testa**. Svarar den `kamera svarar: DS-2CD… firmware …`
    är kameran på plats, och kortet visar vilket läge den står i just nu.
 
 ### I `.env` — vid installationen eller för hand
@@ -589,8 +589,9 @@ spolning räknas en gång — och upprepade körningar under samma spolning bokf
 Ett hopp mindre än `FLUSH_MIN_RISE` räknas inte: en felläsning ger några hundradelar,
 medan en riktig spolning går från nästan noll upp till full kapacitet.
 
-Gränssnittet visar antalet i panelen **Spolningarna** (med tiden för varje), en varning
-**Spolning pågår** medan det håller på, och ett streck vid tidsaxeln i grafen. I Home
+Gränssnittets **Översikt** visar spolningarna i tabellen **Spolningarna** (när, före → efter,
+hur länge och om den är klar), en gul banderoll **Spolning pågår** medan det håller på, och
+ett gult streck i grafen vid varje spolning. I Home
 Assistant finns `sensor.vatten_kamera_spolningar` och
 `binary_sensor.vatten_kamera_spolning`, och `/api/spolningar` svarar med hela listan.
 
@@ -649,7 +650,7 @@ Med bilden av displayen, så att värdet går att se med egna ögon.
 2. Öppna din nya bot i Telegram och skriv `/start` till den. Vill du ha notisen i en
    grupp: lägg till boten i gruppen och skriv något där.
 3. I gränssnittet: **Inställningar → Telegram**, klistra in token och tryck **Spara**.
-4. Tryck **Testa Telegram**. Saknas chatt-id:t visar knappen de chattar som skrivit till
+4. Gå till **Anslutningar → Telegram direkt** och tryck **Testa**. Saknas chatt-id:t visar knappen de chattar som skrivit till
    boten — fyll i id:t (en grupp har ett id som börjar med `-`), spara och tryck igen.
    Kommer testnotisen fram är allt klart.
 
